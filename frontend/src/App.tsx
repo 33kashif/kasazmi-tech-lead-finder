@@ -5,13 +5,17 @@ import { Sidebar, type NavKey } from './components/layout/Sidebar';
 import { StatusBadge } from './components/ui/StatusBadge';
 import { fetchHealth, fetchRoadmap } from './lib/api';
 import { AuditsPage } from './pages/AuditsPage';
+import { ContactsPage } from './pages/ContactsPage';
 import { DiscoveryPage } from './pages/DiscoveryPage';
 import { OpportunitiesPage } from './pages/OpportunitiesPage';
 import { OpportunityRadarPage } from './pages/OpportunityRadarPage';
 import type { HealthResponse, PhaseSummary } from './types/system';
 
 const PLANNED_VIEW_INFO: Record<
-  Exclude<NavKey, 'overview' | 'radar' | 'companies' | 'audits' | 'hiring' | 'settings'>,
+  Exclude<
+    NavKey,
+    'overview' | 'radar' | 'companies' | 'audits' | 'hiring' | 'contacts' | 'settings'
+  >,
   { phase: string; title: string; description: string }
 > = {
   crm: {
@@ -71,17 +75,28 @@ export default function App() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge tone="emerald">
-                {health ? `Phase ${health.phase} · Active` : 'Phase 6 · Public Opportunities'}
+                {health ? `Phase ${health.phase} · Active` : 'Phase 7 · Contact Intel'}
               </StatusBadge>
               <StatusBadge tone="sky">$0 Zero-Budget Mode</StatusBadge>
-              <StatusBadge tone={activeNav === 'companies' || activeNav === 'audits' || activeNav === 'hiring' ? 'emerald' : 'amber'}>
+              <StatusBadge
+                tone={
+                  activeNav === 'companies' ||
+                  activeNav === 'audits' ||
+                  activeNav === 'hiring' ||
+                  activeNav === 'contacts'
+                    ? 'emerald'
+                    : 'amber'
+                }
+              >
                 {activeNav === 'companies'
                   ? 'REAL · OSM (ODbL)'
                   : activeNav === 'audits'
                     ? 'SSRF-Safe Auditor'
                     : activeNav === 'hiring'
                       ? 'Public Feeds Only'
-                      : 'REAL & MOCK Separated'}
+                      : activeNav === 'contacts'
+                        ? 'Public Business Contacts'
+                        : 'REAL & MOCK Separated'}
               </StatusBadge>
             </div>
             <h1 className="mt-2.5 text-2xl font-bold tracking-tight text-white sm:text-3xl">
@@ -93,7 +108,9 @@ export default function App() {
                     ? 'Automatic Website Auditing'
                     : activeNav === 'hiring'
                       ? 'Public Hiring & Growth Opportunities'
-                      : 'AI Lead Finder & Opportunity Radar'}
+                      : activeNav === 'contacts'
+                        ? 'Public Business Contact Intelligence'
+                        : 'AI Lead Finder & Opportunity Radar'}
             </h1>
             <p className="mt-1 text-sm text-slate-400">
               {activeNav === 'radar'
@@ -104,7 +121,9 @@ export default function App() {
                     ? 'Evidence-backed SEO, mobile, security, availability, and PDF reports synced with Opportunity Radar.'
                     : activeNav === 'hiring'
                       ? 'Free public job boards and permitted RSS feeds classified across 7 digital-demand categories.'
-                      : 'Separate React + TypeScript + Tailwind frontend communicating with Python FastAPI locally.'}
+                      : activeNav === 'contacts'
+                        ? 'Publicly published business contacts with source URL provenance, verification history, and zero email guessing.'
+                        : 'Separate React + TypeScript + Tailwind frontend communicating with Python FastAPI locally.'}
             </p>
           </div>
         </header>
@@ -117,6 +136,8 @@ export default function App() {
           <AuditsPage />
         ) : activeNav === 'hiring' ? (
           <OpportunitiesPage />
+        ) : activeNav === 'contacts' ? (
+          <ContactsPage />
         ) : activeNav === 'overview' ? (
           <div className="space-y-6">
             <BackendStatusCard

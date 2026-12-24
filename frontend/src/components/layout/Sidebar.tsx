@@ -2,6 +2,7 @@ import {
   Activity,
   Briefcase,
   Building2,
+  Contact2,
   Database,
   Mail,
   Radar,
@@ -17,6 +18,7 @@ export type NavKey =
   | 'companies'
   | 'audits'
   | 'hiring'
+  | 'contacts'
   | 'crm'
   | 'drafts'
   | 'settings';
@@ -34,6 +36,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'companies', label: 'Companies & OSM', phaseLabel: 'LIVE', icon: Building2 },
   { key: 'audits', label: 'Website Audits', phaseLabel: 'LIVE', icon: SearchCheck },
   { key: 'hiring', label: 'Public Opportunities', phaseLabel: 'LIVE', icon: Briefcase },
+  { key: 'contacts', label: 'Contact Intel', phaseLabel: 'LIVE', icon: Contact2 },
   { key: 'crm', label: 'CRM Pipeline', phaseLabel: 'P8', icon: Database },
   { key: 'drafts', label: 'Email Drafts', phaseLabel: 'P8', icon: Mail },
   { key: 'settings', label: 'Settings & Rules', icon: Settings },

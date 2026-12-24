@@ -88,6 +88,8 @@ class Company(TimestampMixin, Base):
     manually_edited_fields: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     discovered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    preferred_contact_channel: Mapped[str | None] = mapped_column(String(30), nullable=True)
+    contacted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     sources: Mapped[list[CompanySource]] = relationship(

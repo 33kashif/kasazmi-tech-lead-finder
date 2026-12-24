@@ -2,7 +2,7 @@
 
 A **zero-budget (\$0 mandatory cost)** local web application for discovering business opportunities, auditing public websites, tracking hiring/growth signals, and ranking high-value leads with **Opportunity Radar**.
 
-> **Project Status:** Phase 6 — Public Hiring & Growth Opportunity Discovery complete (free public job JSON APIs + SSRF-safe RSS/Atom feeds, 7-category classifier, expiry checks, and Opportunity Radar integration). No paid APIs or subscriptions required.
+> **Project Status:** Phase 7 — Public Business Contact Intelligence complete (permitted business-level contacts only from OSM provenance & official company pages, zero email guessing, source URL citations, verification history, CRM prep fields, and `MOCK`/`REAL` separation). No paid APIs or subscriptions required.
 
 ---
 
@@ -194,6 +194,26 @@ Kasazmi-Tech-Lead-Finder/
 
 ---
 
+## Public Business Contact Intelligence (Phase 7)
+
+- **Business-level public contacts only (`backend/app/services/contacts/`):**
+  - Extracts general, sales, and inquiry business emails, office phone numbers (`tel:` / labeled text), explicitly published WhatsApp Business numbers (`wa.me/`, `api.whatsapp.com`, `WhatsApp:` text), official contact/about page URLs, official company social links (`linkedin.com/company/`, Instagram, Facebook, X/Twitter, YouTube), and public business addresses (`<address>` / JSON-LD `PostalAddress`).
+  - **Privacy & honesty guardrails:** Never guesses email patterns, rejects personal free-webmail addresses (unless clearly role-based like `sales@` or `info@`), rejects corporate `firstname.lastname@` personal addresses, excludes personal `linkedin.com/in/` profiles and share buttons, and **never sends verification or promotional emails**.
+- **Verification statuses & provenance:** `publicly_listed`, `format_valid`, `domain_verified`, `website_verified`, `unverified`, `outdated`. Every contact links to verifiable `contact_sources` URLs and append-only `contact_verifications` history. *(A syntactically valid email or domain match does **not** confirm mailbox existence.)*
+- **"Find Public Contacts" enrichment:** Checks already-collected OpenStreetMap fields first, then visits permitted homepage + up to 2 discovered contact/about pages (`CONTACTS_MAX_PAGES=3`) reusing Phase 5 SSRF validation, manual redirect checks, `robots.txt` enforcement, rate limiting (`2s` min interval, `150 req/day`), and 7-day SQLite HTTP caching (`http_cache`). Manually edited contacts (`is_manually_edited=True`) are locked from automatic overwrite, and `MOCK` records skip live HTTP requests.
+- **Database tables (`business_contacts`, `contact_sources`, `contact_verifications`):** Linked to `companies` with unique `(company_id, contact_type, normalized_value)` dedup constraints plus `companies.preferred_contact_channel` and `companies.contacted_at` for Phase 8 CRM readiness.
+- **Contact Intelligence API endpoints:**
+  - `GET /api/v1/contacts` — search, filter (country, city, industry, email/phone/website availability, verification status, `data_type=real|mock|all`), sort, and paginate
+  - `GET /api/v1/contacts/companies/{company_id}` — full company contact profile & CRM prep state
+  - `POST /api/v1/contacts/companies/{company_id}/enrich` — run **"Find Public Contacts"**
+  - `POST /api/v1/contacts/companies/{company_id}` — manually add a sourced business contact (`201`, `409` dup, `422` invalid)
+  - `GET /api/v1/contacts/{contact_id}` — single contact detail with sources & verification log
+  - `PATCH /api/v1/contacts/{contact_id}` — edit value, verification status (e.g., `outdated`), preferred flag, or notes
+  - `PATCH /api/v1/contacts/companies/{company_id}/crm-prep` — save preferred channel, contacted flag, CRM flag, and notes
+  - `GET /api/v1/contacts/companies/{company_id}/history` — enrichment run logs & verification timeline
+
+---
+
 ## Phased Roadmap
 
 1. **Phase 1 (Complete):** Frontend & FastAPI backend foundation + health check
@@ -202,9 +222,7 @@ Kasazmi-Tech-Lead-Finder/
 4. **Phase 4 (Complete):** OpenStreetMap / Overpass business discovery (cached, ODbL attributed, Leaflet map)
 5. **Phase 5 (Complete):** Automatic website auditing (SSRF-safe HTTPX, BeautifulSoup, optional Playwright/Lighthouse, PDF reports)
 6. **Phase 6 (Complete):** Public hiring & growth opportunity discovery (free job APIs, SSRF-safe RSS, 7 categories)
-5. **Phase 5:** Website auditing (SSRF-safe HTTPX, Playwright, Lighthouse, optional free PSI)
-6. **Phase 6:** Public developer hiring & announcement discovery
-7. **Phase 7:** Public business contact intelligence
+7. **Phase 7 (Complete):** Public business contact intelligence (provenance, verification history, zero email guessing, CRM prep)
 8. **Phase 8:** Local CRM & email drafts (human approval required, no auto-send)
 9. **Phase 9:** Optional local Ollama AI enhancer
 10. **Phase 10:** Full QA testing & optional compliant deployment

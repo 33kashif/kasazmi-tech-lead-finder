@@ -1,4 +1,15 @@
 import type {
+  CompanyContactProfileResponse,
+  CompanyCrmPrepPayload,
+  ContactDirectoryResponse,
+  ContactHistoryResponse,
+  ContactQueryParams,
+  ContactUpdatePayload,
+  EnrichContactsResponse,
+  ManualContactCreatePayload,
+  BusinessContact,
+} from '../types/contacts';
+import type {
   OpportunitiesMetaResponse,
   OpportunityQueryParams,
   PublicOpportunityDetailResponse,
@@ -313,6 +324,96 @@ export function fetchPublicOpportunityDetail(
 ): Promise<PublicOpportunityDetailResponse> {
   return requestJson<PublicOpportunityDetailResponse>(
     `/opportunities/${encodeURIComponent(opportunityId)}`,
+    { method: 'GET', signal },
+  );
+}
+
+// --- Phase 7: Public Business Contact Intelligence ---
+
+export function fetchContactsDirectory(
+  params: ContactQueryParams = {},
+  signal?: AbortSignal,
+): Promise<ContactDirectoryResponse> {
+  const query = new URLSearchParams();
+  if (params.search?.trim()) query.set('search', params.search.trim());
+  if (params.country) query.set('country', params.country);
+  if (params.city) query.set('city', params.city);
+  if (params.industry) query.set('industry', params.industry);
+  if (params.email_available === 'yes') query.set('email_available', 'true');
+  if (params.email_available === 'no') query.set('email_available', 'false');
+  if (params.phone_available === 'yes') query.set('phone_available', 'true');
+  if (params.phone_available === 'no') query.set('phone_available', 'false');
+  if (params.website_available === 'yes') query.set('website_available', 'true');
+  if (params.website_available === 'no') query.set('website_available', 'false');
+  if (params.verification_status) query.set('verification_status', params.verification_status);
+  if (params.data_type) query.set('data_type', params.data_type);
+  if (params.sort_by) query.set('sort_by', params.sort_by);
+  query.set('limit', String(params.limit ?? 20));
+  query.set('offset', String(params.offset ?? 0));
+
+  const qs = query.toString();
+  return requestJson<ContactDirectoryResponse>(`/contacts${qs ? `?${qs}` : ''}`, {
+    method: 'GET',
+    signal,
+  });
+}
+
+export function fetchCompanyContactProfile(
+  companyId: string,
+  signal?: AbortSignal,
+): Promise<CompanyContactProfileResponse> {
+  return requestJson<CompanyContactProfileResponse>(
+    `/contacts/companies/${encodeURIComponent(companyId)}`,
+    { method: 'GET', signal },
+  );
+}
+
+export function enrichCompanyContacts(
+  companyId: string,
+  useCache = true,
+): Promise<EnrichContactsResponse> {
+  return requestJson<EnrichContactsResponse>(
+    `/contacts/companies/${encodeURIComponent(companyId)}/enrich`,
+    { method: 'POST', body: JSON.stringify({ use_cache: useCache }) },
+  );
+}
+
+export function addManualContact(
+  companyId: string,
+  payload: ManualContactCreatePayload,
+): Promise<BusinessContact> {
+  return requestJson<BusinessContact>(
+    `/contacts/companies/${encodeURIComponent(companyId)}`,
+    { method: 'POST', body: JSON.stringify(payload) },
+  );
+}
+
+export function updateBusinessContact(
+  contactId: string,
+  payload: ContactUpdatePayload,
+): Promise<BusinessContact> {
+  return requestJson<BusinessContact>(`/contacts/${encodeURIComponent(contactId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateCompanyCrmPrep(
+  companyId: string,
+  payload: CompanyCrmPrepPayload,
+): Promise<CompanyContactProfileResponse> {
+  return requestJson<CompanyContactProfileResponse>(
+    `/contacts/companies/${encodeURIComponent(companyId)}/crm-prep`,
+    { method: 'PATCH', body: JSON.stringify(payload) },
+  );
+}
+
+export function fetchCompanyContactHistory(
+  companyId: string,
+  signal?: AbortSignal,
+): Promise<ContactHistoryResponse> {
+  return requestJson<ContactHistoryResponse>(
+    `/contacts/companies/${encodeURIComponent(companyId)}/history`,
     { method: 'GET', signal },
   );
 }

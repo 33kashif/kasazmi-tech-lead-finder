@@ -24,7 +24,7 @@ class Settings(BaseSettings):
         default="KASAZMI TECH Lead Finder & Opportunity Radar",
         description="Human-readable application title.",
     )
-    app_version: str = Field(default="0.6.0", description="Current semantic version.")
+    app_version: str = Field(default="0.7.0", description="Current semantic version.")
     app_env: Literal["development", "testing", "production"] = "development"
     app_host: str = "127.0.0.1"
     app_port: int = Field(default=8000, ge=1, le=65535)
@@ -68,6 +68,16 @@ class Settings(BaseSettings):
     opportunities_min_interval_seconds: float = Field(default=3.0, ge=0.0, le=60.0)
     opportunities_daily_max_requests: int = Field(default=120, ge=1, le=500)
     opportunities_max_age_days: int = Field(default=45, ge=7, le=180)
+
+    # Phase 7: Public business contact intelligence settings.
+    contacts_user_agent: str = (
+        "KASAZMI-TECH-Contact-Intel/0.7 (+local research tool; respects robots.txt)"
+    )
+    contacts_timeout_seconds: float = Field(default=12.0, ge=3.0, le=30.0)
+    contacts_cache_ttl_hours: int = Field(default=168, ge=1, le=720)
+    contacts_min_interval_seconds: float = Field(default=2.0, ge=0.0, le=60.0)
+    contacts_daily_max_requests: int = Field(default=150, ge=1, le=500)
+    contacts_max_pages: int = Field(default=3, ge=1, le=5)
 
     @field_validator("cors_origins")
     @classmethod
