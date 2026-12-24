@@ -2,7 +2,7 @@
 
 A **zero-budget (\$0 mandatory cost)** local web application for discovering business opportunities, auditing public websites, tracking hiring/growth signals, and ranking high-value leads with **Opportunity Radar**.
 
-> **Project Status:** Phase 3 — Opportunity Radar (Core Feature) complete using clearly labeled fictional `MOCK` test data. No live external APIs, paid API keys, subscriptions, or cloud hosting are required.
+> **Project Status:** Phase 4 — Live Business Discovery (OpenStreetMap / Overpass API) complete for Dubai, UAE and beyond. No paid API keys, subscriptions, or cloud hosting are required.
 
 ---
 
@@ -131,12 +131,40 @@ Kasazmi-Tech-Lead-Finder/
 
 ---
 
+## Live Business Discovery (Phase 4 — OpenStreetMap & Overpass API)
+
+- **Target market & industries:** Initial focus on **Dubai, UAE** (`Business Bay`, `Downtown Dubai`, `Al Quoz`, `Deira`, `Dubai Marina & JLT`, plus Abu Dhabi/Sharjah and custom coordinates) across **Security, Cleaning, Maintenance, Construction, Real Estate, and Logistics**.
+- **Interactive Leaflet Map:** Displays accurate coordinates only with `© OpenStreetMap contributors` attribution and clickable marker popups.
+- **Caching & rate limiting:** Responses are cached in SQLite (`http_cache`, default 7-day TTL) and throttled (`OVERPASS_MIN_INTERVAL_SECONDS=5`, `OVERPASS_DAILY_MAX_REQUESTS=60`) with retry/backoff and allowlisted HTTPS endpoints only.
+- **Honest data handling:**
+  - Unavailable fields are stored as `NULL` (never invented).
+  - Missing OSM website tags are labeled **"Website not found in available sources"** and create an **unverified Opportunity Radar signal earning `0` points** until verified.
+  - Manual edits (`PATCH /api/v1/companies/{id}`) are protected from being overwritten by future Overpass rescans.
+  - `REAL` and `MOCK` records are strictly separated.
+- **Discovery API endpoints:**
+  - `GET /api/v1/discovery/meta` — area presets, industries, ODbL notice & rate-limit stats
+  - `POST /api/v1/discovery/discover` — discover & persist real OSM businesses
+  - `GET /api/v1/discovery/businesses` — search, filter, paginate (`data_type=real|mock|all`)
+  - `GET /api/v1/discovery/businesses/{id}` — business details, sources & Radar signals
+  - `POST /api/v1/discovery/save-to-crm` — save selected businesses to CRM
+  - `GET /api/v1/discovery/stats` — discovery totals & recent scan jobs
+
+### OpenStreetMap Licensing & Attribution (ODbL)
+
+- Data retrieved via Overpass API and map tiles are **© OpenStreetMap contributors**, licensed under the **Open Database License (ODbL)** (`https://www.openstreetmap.org/copyright`).
+- Every saved OSM business keeps its official `https://www.openstreetmap.org/{type}/{id}` source URL and attribution text.
+- **ODbL obligations:** If you publicly redistribute or publish a database derived from OpenStreetMap data, you must credit OpenStreetMap contributors, indicate the ODbL license, and share any publicly used derivative database under ODbL terms (note: *local internal research* still requires attribution when displayed).
+- **Completeness notice:** OpenStreetMap is community-maintained and does **not** guarantee complete or up-to-date listings for every industry or city.
+- **Public Overpass policy:** Community Overpass servers are meant for light exploratory queries. Avoid heavy bulk scraping; rely on the built-in SQLite cache and small radius scans.
+
+---
+
 ## Phased Roadmap
 
 1. **Phase 1 (Complete):** Frontend & FastAPI backend foundation + health check
 2. **Phase 2 (Complete):** SQLite database (modular SQLAlchemy 2.0 + Alembic, PostgreSQL/Supabase-ready)
 3. **Phase 3 (Complete):** Opportunity Radar core using clearly labeled mock test data
-4. **Phase 4:** OpenStreetMap / Overpass business discovery (cached, ODbL attributed)
+4. **Phase 4 (Complete):** OpenStreetMap / Overpass business discovery (cached, ODbL attributed, Leaflet map)
 5. **Phase 5:** Website auditing (SSRF-safe HTTPX, Playwright, Lighthouse, optional free PSI)
 6. **Phase 6:** Public developer hiring & announcement discovery
 7. **Phase 7:** Public business contact intelligence

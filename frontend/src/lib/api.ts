@@ -1,4 +1,16 @@
 import type {
+  ContactFilter,
+  DataFilter,
+  DiscoverRequest,
+  DiscoverRunResponse,
+  DiscoveredBusinessDetailResponse,
+  DiscoveredBusinessListResponse,
+  DiscoveryMetaResponse,
+  DiscoveryStatsResponse,
+  SaveToCrmResponse,
+  WebsiteFilter,
+} from '../types/discovery';
+import type {
   DuplicateListResponse,
   RadarListResponse,
   RadarOpportunityDetailResponse,
@@ -95,5 +107,73 @@ export function recalculateRadarScores(): Promise<RecalculateResponse> {
   return requestJson<RecalculateResponse>('/radar/recalculate', {
     method: 'POST',
     body: JSON.stringify({}),
+  });
+}
+
+// --- Phase 4: OpenStreetMap Business Discovery ---
+
+export function fetchDiscoveryMeta(signal?: AbortSignal): Promise<DiscoveryMetaResponse> {
+  return requestJson<DiscoveryMetaResponse>('/discovery/meta', { method: 'GET', signal });
+}
+
+export function fetchDiscoveryStats(signal?: AbortSignal): Promise<DiscoveryStatsResponse> {
+  return requestJson<DiscoveryStatsResponse>('/discovery/stats', { method: 'GET', signal });
+}
+
+export function runOsmDiscovery(payload: DiscoverRequest): Promise<DiscoverRunResponse> {
+  return requestJson<DiscoverRunResponse>('/discovery/discover', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export interface DiscoveryQueryParams {
+  search?: string;
+  industry?: string;
+  city?: string;
+  country?: string;
+  website?: WebsiteFilter;
+  contact?: ContactFilter;
+  data_type?: DataFilter;
+  limit?: number;
+  offset?: number;
+}
+
+export function fetchDiscoveredBusinesses(
+  params: DiscoveryQueryParams = {},
+  signal?: AbortSignal,
+): Promise<DiscoveredBusinessListResponse> {
+  const query = new URLSearchParams();
+  if (params.search?.trim()) query.set('search', params.search.trim());
+  if (params.industry) query.set('industry', params.industry);
+  if (params.city) query.set('city', params.city);
+  if (params.country) query.set('country', params.country);
+  if (params.website && params.website !== 'all') query.set('website', params.website);
+  if (params.contact && params.contact !== 'all') query.set('contact', params.contact);
+  if (params.data_type) query.set('data_type', params.data_type);
+  query.set('limit', String(params.limit ?? 100));
+  query.set('offset', String(params.offset ?? 0));
+
+  const qs = query.toString();
+  return requestJson<DiscoveredBusinessListResponse>(
+    `/discovery/businesses${qs ? `?${qs}` : ''}`,
+    { method: 'GET', signal },
+  );
+}
+
+export function fetchDiscoveredBusinessDetail(
+  companyId: string,
+  signal?: AbortSignal,
+): Promise<DiscoveredBusinessDetailResponse> {
+  return requestJson<DiscoveredBusinessDetailResponse>(
+    `/discovery/businesses/${encodeURIComponent(companyId)}`,
+    { method: 'GET', signal },
+  );
+}
+
+export function saveBusinessesToCrm(companyIds: string[]): Promise<SaveToCrmResponse> {
+  return requestJson<SaveToCrmResponse>('/discovery/save-to-crm', {
+    method: 'POST',
+    body: JSON.stringify({ company_ids: companyIds }),
   });
 }

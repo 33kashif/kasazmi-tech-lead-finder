@@ -225,12 +225,14 @@ export function OpportunityDetailPanel({
                               <span className="text-sm font-medium text-white">{sig.title}</span>
                               {sig.expired ? (
                                 <StatusBadge tone="slate">Expired</StatusBadge>
+                              ) : sig.is_verified === false ? (
+                                <StatusBadge tone="amber">Unverified</StatusBadge>
                               ) : null}
                             </div>
                             <p className="mt-1 text-xs text-slate-400">{sig.evidence_summary}</p>
                           </div>
                           <span className="shrink-0 font-mono text-xs font-semibold text-emerald-300">
-                            +{sig.effective_points} pts
+                            {sig.is_verified === false ? '0 pts' : `+${sig.effective_points} pts`}
                           </span>
                         </div>
                         <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 font-mono text-[11px] text-slate-400">

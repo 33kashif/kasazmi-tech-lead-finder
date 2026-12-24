@@ -83,6 +83,8 @@ class RadarRepository:
                     detected_at=sig.detected_at,
                     expires_at=sig.expires_at,
                     is_active=sig.is_active,
+                    is_verified=sig.is_verified,
+                    is_mock=sig.is_mock,
                 )
                 for sig in db_signals
             ]

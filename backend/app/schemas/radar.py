@@ -30,6 +30,7 @@ class EvaluatedSignalItem(BaseModel):
     age_days: int
     freshness_factor: float
     expired: bool
+    is_verified: bool = True
     effective_points: float
     detected_at: str
 

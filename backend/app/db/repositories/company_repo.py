@@ -195,6 +195,13 @@ class CompanyRepository:
         if not changed_fields:
             return company
 
+        # Record which fields were manually corrected so live re-discovery never overwrites them.
+        existing_manual = list(company.manually_edited_fields or [])
+        for field_name in changed_fields:
+            if field_name not in existing_manual:
+                existing_manual.append(field_name)
+        company.manually_edited_fields = existing_manual
+
         try:
             self._session.flush()
             self._session.add(

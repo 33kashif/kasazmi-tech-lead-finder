@@ -138,7 +138,7 @@ def test_empty_signals_and_missing_website_edge_cases() -> None:
     empty_res = calculate_opportunity_score("Quiet Mock Co", [], reference_time=REF_TIME)
     assert empty_res.total_score == 0
     assert empty_res.priority_tier == "watch"
-    assert "no active scoring signals" in empty_res.summary_text
+    assert "no verified scoring signals" in empty_res.summary_text
 
     no_site_res = calculate_opportunity_score(
         "Offline Bakery",
@@ -157,3 +157,28 @@ def test_inactive_signals_are_ignored() -> None:
     )
     assert result.total_score == 0
     assert result.evaluated_signals == []
+
+
+def test_unverified_real_signals_award_zero_points() -> None:
+    unverified_sig = SignalInput(
+        signal_code="osm_website_not_listed",
+        category="no_website",
+        title="Website not found in OSM listing (unverified)",
+        base_points=25.0,
+        confidence=0.35,
+        detected_at=REF_TIME,
+        source_url="https://www.openstreetmap.org/node/123",
+        is_active=True,
+        is_verified=False,
+        is_mock=False,
+    )
+    result = calculate_opportunity_score(
+        "Real OSM Business",
+        [unverified_sig],
+        reference_time=REF_TIME,
+    )
+    assert result.total_score == 0
+    assert result.priority_tier == "watch"
+    assert result.evaluated_signals[0].effective_points == 0.0
+    assert "unverified" in result.summary_text.lower()
+    assert "insufficient evidence" in result.summary_text.lower()

@@ -24,7 +24,7 @@ class Settings(BaseSettings):
         default="KASAZMI TECH Lead Finder & Opportunity Radar",
         description="Human-readable application title.",
     )
-    app_version: str = Field(default="0.3.0", description="Current semantic version.")
+    app_version: str = Field(default="0.4.0", description="Current semantic version.")
     app_env: Literal["development", "testing", "production"] = "development"
     app_host: str = "127.0.0.1"
     app_port: int = Field(default=8000, ge=1, le=65535)
@@ -37,6 +37,16 @@ class Settings(BaseSettings):
     ollama_enabled: bool = False
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "llama3.2:3b"
+
+    # Phase 4: Free OpenStreetMap / Overpass API settings (strictly backend-only).
+    overpass_api_url: str = "https://overpass-api.de/api/interpreter"
+    osm_user_agent: str = (
+        "KASAZMI-TECH-Lead-Finder/0.4 (local zero-budget research tool; ODbL)"
+    )
+    overpass_timeout_seconds: float = Field(default=30.0, ge=5.0, le=90.0)
+    overpass_min_interval_seconds: float = Field(default=5.0, ge=0.0, le=120.0)
+    overpass_cache_ttl_hours: int = Field(default=168, ge=1, le=720)
+    overpass_daily_max_requests: int = Field(default=60, ge=1, le=500)
 
     @field_validator("cors_origins")
     @classmethod

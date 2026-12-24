@@ -31,7 +31,7 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { key: 'overview', label: 'Foundation Overview', icon: Activity },
   { key: 'radar', label: 'Opportunity Radar', phaseLabel: 'MOCK', icon: Radar },
-  { key: 'companies', label: 'Companies & OSM', phaseLabel: 'P4', icon: Building2 },
+  { key: 'companies', label: 'Companies & OSM', phaseLabel: 'LIVE', icon: Building2 },
   { key: 'audits', label: 'Website Audits', phaseLabel: 'P5', icon: SearchCheck },
   { key: 'hiring', label: 'Hiring Signals', phaseLabel: 'P6', icon: Briefcase },
   { key: 'crm', label: 'CRM Pipeline', phaseLabel: 'P8', icon: Database },

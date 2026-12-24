@@ -4,19 +4,14 @@ import { BackendStatusCard } from './components/dashboard/BackendStatusCard';
 import { Sidebar, type NavKey } from './components/layout/Sidebar';
 import { StatusBadge } from './components/ui/StatusBadge';
 import { fetchHealth, fetchRoadmap } from './lib/api';
+import { DiscoveryPage } from './pages/DiscoveryPage';
 import { OpportunityRadarPage } from './pages/OpportunityRadarPage';
 import type { HealthResponse, PhaseSummary } from './types/system';
 
 const PLANNED_VIEW_INFO: Record<
-  Exclude<NavKey, 'overview' | 'radar' | 'settings'>,
+  Exclude<NavKey, 'overview' | 'radar' | 'companies' | 'settings'>,
   { phase: string; title: string; description: string }
 > = {
-  companies: {
-    phase: 'Phase 4',
-    title: 'Companies & OpenStreetMap Discovery',
-    description:
-      'Will discover local businesses via cached, rate-limited Overpass API queries with OpenStreetMap ODbL attribution, address/location cards, and duplicate detection.',
-  },
   audits: {
     phase: 'Phase 5',
     title: 'Website Audit Reports',
@@ -86,26 +81,34 @@ export default function App() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge tone="emerald">
-                {health ? `Phase ${health.phase} · Active` : 'Phase 3 · Opportunity Radar'}
+                {health ? `Phase ${health.phase} · Active` : 'Phase 4 · Business Discovery'}
               </StatusBadge>
               <StatusBadge tone="sky">$0 Zero-Budget Mode</StatusBadge>
-              <StatusBadge tone="amber">MOCK Test Data Only</StatusBadge>
+              <StatusBadge tone={activeNav === 'companies' ? 'emerald' : 'amber'}>
+                {activeNav === 'companies' ? 'REAL · OSM (ODbL)' : 'REAL & MOCK Separated'}
+              </StatusBadge>
             </div>
             <h1 className="mt-2.5 text-2xl font-bold tracking-tight text-white sm:text-3xl">
               {activeNav === 'radar'
                 ? 'Opportunity Radar'
-                : 'AI Lead Finder & Opportunity Radar'}
+                : activeNav === 'companies'
+                  ? 'Live Business Discovery (OpenStreetMap)'
+                  : 'AI Lead Finder & Opportunity Radar'}
             </h1>
             <p className="mt-1 text-sm text-slate-400">
               {activeNav === 'radar'
                 ? 'Transparent 0–100 deterministic scoring with freshness decay, confidence factors, and duplicate detection.'
-                : 'Separate React + TypeScript + Tailwind frontend communicating with Python FastAPI locally.'}
+                : activeNav === 'companies'
+                  ? 'Discover public businesses in Dubai, UAE and beyond via free Overpass API with caching, map view, and ODbL attribution.'
+                  : 'Separate React + TypeScript + Tailwind frontend communicating with Python FastAPI locally.'}
             </p>
           </div>
         </header>
 
         {activeNav === 'radar' ? (
           <OpportunityRadarPage />
+        ) : activeNav === 'companies' ? (
+          <DiscoveryPage />
         ) : activeNav === 'overview' ? (
           <div className="space-y-6">
             <BackendStatusCard

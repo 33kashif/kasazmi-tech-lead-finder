@@ -82,8 +82,12 @@ class Company(TimestampMixin, Base):
     public_phone: Mapped[str | None] = mapped_column(String(50), nullable=True)
 
     crm_stage: Mapped[str] = mapped_column(String(30), nullable=False, default="new", index=True)
+    saved_to_crm: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, index=True)
     do_not_contact: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     is_mock: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, index=True)
+    manually_edited_fields: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    discovered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     sources: Mapped[list[CompanySource]] = relationship(

@@ -56,6 +56,7 @@ class OpportunitySignal(TimestampMixin, Base):
     base_points: Mapped[float] = mapped_column(Float, nullable=False, default=0.0)
     confidence: Mapped[float] = mapped_column(Float, nullable=False, default=1.0)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, index=True)
+    is_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, index=True)
     is_mock: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, index=True)
 
     detected_at: Mapped[datetime] = mapped_column(

@@ -81,6 +81,8 @@ class SignalInput:
     evidence_summary: str | None = None
     expires_at: datetime | None = None
     is_active: bool = True
+    is_verified: bool = True
+    is_mock: bool = False
 
 
 @dataclass(frozen=True)
@@ -97,6 +99,7 @@ class EvaluatedSignal:
     age_days: int
     freshness_factor: float
     expired: bool
+    is_verified: bool
     effective_points: float
     detected_at: str
 
@@ -112,6 +115,7 @@ class EvaluatedSignal:
             "age_days": self.age_days,
             "freshness_factor": self.freshness_factor,
             "expired": self.expired,
+            "is_verified": self.is_verified,
             "effective_points": self.effective_points,
             "detected_at": self.detected_at,
         }
@@ -184,6 +188,7 @@ def build_opportunity_summary(
     category_totals: dict[str, dict[str, Any]],
     active_count: int,
     expired_count: int,
+    unverified_count: int = 0,
 ) -> tuple[str, str]:
     """Generate a deterministic, fact-grounded plain-English brief and service recommendation."""
     ranked_categories = sorted(
@@ -198,12 +203,17 @@ def build_opportunity_summary(
 
     if not ranked_categories:
         summary = (
-            f"{company_name} currently has no active scoring signals "
+            f"{company_name} currently has no verified scoring signals "
             f"(score {total_score}/100, {priority_tier.upper()} tier)."
         )
+        if unverified_count:
+            summary += (
+                f" {unverified_count} unverified signal(s) earned 0 points pending verification "
+                "— insufficient evidence to confirm a sales opportunity."
+            )
         if expired_count:
             summary += f" {expired_count} older signal(s) have expired."
-        return summary, "Monitor on future scans"
+        return summary, "Verify public presence before outreach"
 
     top_parts = [
         f"{CATEGORY_LABELS[cat]} ({pts:g}/{CATEGORY_CAPS[cat]} pts)"
@@ -217,6 +227,8 @@ def build_opportunity_summary(
         f"{company_name} scores {total_score}/100 ({tier_label}) from {active_count} active "
         f"signal(s). Strongest drivers: {' and '.join(top_parts)}."
     )
+    if unverified_count:
+        summary += f" Note: {unverified_count} unverified signal(s) excluded (0 pts)."
     if expired_count:
         summary += f" Note: {expired_count} expired signal(s) contributed 0 points."
     return summary, recommended_service
@@ -246,6 +258,7 @@ def calculate_opportunity_score(
     evaluated: list[EvaluatedSignal] = []
     active_count = 0
     expired_count = 0
+    unverified_count = 0
 
     for sig in signals:
         if sig.category not in CATEGORY_CAPS or not sig.is_active:
@@ -259,10 +272,19 @@ def calculate_opportunity_score(
             expires_at=sig.expires_at,
             reference_time=ref,
         )
-        effective = round(base_points * confidence * freshness, 2)
+
+        # Unverified REAL signals never award points (incomplete OSM data must not inflate scores).
+        counts_toward_score = sig.is_verified or sig.is_mock
+        effective = (
+            round(base_points * confidence * freshness, 2)
+            if counts_toward_score
+            else 0.0
+        )
 
         if expired:
             expired_count += 1
+        elif not counts_toward_score:
+            unverified_count += 1
         else:
             active_count += 1
 
@@ -282,6 +304,7 @@ def calculate_opportunity_score(
                 age_days=age_days,
                 freshness_factor=freshness,
                 expired=expired,
+                is_verified=sig.is_verified or sig.is_mock,
                 effective_points=effective,
                 detected_at=_ensure_utc(sig.detected_at).isoformat(),
             )
@@ -299,7 +322,9 @@ def calculate_opportunity_score(
     total_score = max(0, min(100, int(round(raw_capped_sum))))
     priority_tier = classify_priority(total_score)
 
-    evaluated.sort(key=lambda item: (item.expired, -item.effective_points, item.age_days))
+    evaluated.sort(
+        key=lambda item: (item.expired, not item.is_verified, -item.effective_points, item.age_days)
+    )
 
     summary_text, recommended_service = build_opportunity_summary(
         company_name=company_name,
@@ -308,6 +333,7 @@ def calculate_opportunity_score(
         category_totals=category_totals,
         active_count=active_count,
         expired_count=expired_count,
+        unverified_count=unverified_count,
     )
 
     category_breakdown = {

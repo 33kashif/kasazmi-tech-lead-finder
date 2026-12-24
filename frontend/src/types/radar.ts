@@ -75,6 +75,7 @@ export interface EvaluatedSignalItem {
   age_days: number;
   freshness_factor: number;
   expired: boolean;
+  is_verified?: boolean;
   effective_points: number;
   detected_at: string;
 }

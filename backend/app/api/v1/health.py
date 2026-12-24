@@ -26,13 +26,13 @@ ROADMAP_PHASES: list[PhaseSummary] = [
     PhaseSummary(
         number=3,
         title="Opportunity Radar (Test Data)",
-        status="in_progress",
+        status="complete",
         summary="Core deterministic scoring engine, freshness decay, deduplication, and labeled MOCK feed.",
     ),
     PhaseSummary(
         number=4,
         title="OpenStreetMap Discovery",
-        status="planned",
+        status="in_progress",
         summary="Cached, rate-limited Overpass API business discovery with ODbL attribution.",
     ),
     PhaseSummary(
@@ -96,7 +96,7 @@ def get_health(settings: Settings = Depends(get_settings)) -> HealthResponse:
         version=settings.app_version,
         environment=settings.app_env,
         data_mode=settings.data_mode,
-        phase=3,
+        phase=4,
         budget_mode="zero-budget",
         database_status=db_status,
         ai_engine=ai_engine,
@@ -109,4 +109,4 @@ def get_health(settings: Settings = Depends(get_settings)) -> HealthResponse:
 @router.get("/roadmap", response_model=RoadmapResponse, summary="Get project phase status")
 def get_roadmap() -> RoadmapResponse:
     """Expose the 10-phase zero-budget development roadmap for the UI."""
-    return RoadmapResponse(current_phase=3, zero_budget=True, phases=ROADMAP_PHASES)
+    return RoadmapResponse(current_phase=4, zero_budget=True, phases=ROADMAP_PHASES)

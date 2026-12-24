@@ -73,3 +73,24 @@ class AuditLog(Base):
         nullable=False,
         index=True,
     )
+
+
+class HttpCache(Base):
+    """Persistent response cache reducing repeated calls to free public APIs."""
+
+    __tablename__ = "http_cache"
+
+    cache_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    provider: Mapped[str] = mapped_column(String(50), nullable=False, index=True)
+    request_summary: Mapped[str] = mapped_column(String(500), nullable=False)
+    response_payload: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    fetched_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utc_now,
+        nullable=False,
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        index=True,
+    )
