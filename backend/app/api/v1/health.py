@@ -20,13 +20,13 @@ ROADMAP_PHASES: list[PhaseSummary] = [
     PhaseSummary(
         number=2,
         title="SQLite Database",
-        status="in_progress",
+        status="complete",
         summary="Modular SQLAlchemy 2.0 + Alembic schema ready for future PostgreSQL/Supabase upgrade.",
     ),
     PhaseSummary(
         number=3,
         title="Opportunity Radar (Test Data)",
-        status="planned",
+        status="in_progress",
         summary="Core deterministic scoring engine, freshness decay, deduplication, and labeled MOCK feed.",
     ),
     PhaseSummary(
@@ -96,7 +96,7 @@ def get_health(settings: Settings = Depends(get_settings)) -> HealthResponse:
         version=settings.app_version,
         environment=settings.app_env,
         data_mode=settings.data_mode,
-        phase=2,
+        phase=3,
         budget_mode="zero-budget",
         database_status=db_status,
         ai_engine=ai_engine,
@@ -109,4 +109,4 @@ def get_health(settings: Settings = Depends(get_settings)) -> HealthResponse:
 @router.get("/roadmap", response_model=RoadmapResponse, summary="Get project phase status")
 def get_roadmap() -> RoadmapResponse:
     """Expose the 10-phase zero-budget development roadmap for the UI."""
-    return RoadmapResponse(current_phase=2, zero_budget=True, phases=ROADMAP_PHASES)
+    return RoadmapResponse(current_phase=3, zero_budget=True, phases=ROADMAP_PHASES)

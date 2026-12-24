@@ -4,15 +4,13 @@ import { BackendStatusCard } from './components/dashboard/BackendStatusCard';
 import { Sidebar, type NavKey } from './components/layout/Sidebar';
 import { StatusBadge } from './components/ui/StatusBadge';
 import { fetchHealth, fetchRoadmap } from './lib/api';
+import { OpportunityRadarPage } from './pages/OpportunityRadarPage';
 import type { HealthResponse, PhaseSummary } from './types/system';
 
-const PLANNED_VIEW_INFO: Record<Exclude<NavKey, 'overview' | 'settings'>, { phase: string; title: string; description: string }> = {
-  radar: {
-    phase: 'Phase 3',
-    title: 'Opportunity Radar (Core Engine)',
-    description:
-      'Will display ranked business opportunities across all 5 signal categories with transparent 0-100 score breakdowns, freshness decay, source URLs, and clearly labeled MOCK test data first.',
-  },
+const PLANNED_VIEW_INFO: Record<
+  Exclude<NavKey, 'overview' | 'radar' | 'settings'>,
+  { phase: string; title: string; description: string }
+> = {
   companies: {
     phase: 'Phase 4',
     title: 'Companies & OpenStreetMap Discovery',
@@ -46,7 +44,7 @@ const PLANNED_VIEW_INFO: Record<Exclude<NavKey, 'overview' | 'settings'>, { phas
 };
 
 export default function App() {
-  const [activeNav, setActiveNav] = useState<NavKey>('overview');
+  const [activeNav, setActiveNav] = useState<NavKey>('radar');
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [phases, setPhases] = useState<PhaseSummary[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -88,21 +86,27 @@ export default function App() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge tone="emerald">
-                {health ? `Phase ${health.phase} · Active` : 'Phase 2 · SQLite Database'}
+                {health ? `Phase ${health.phase} · Active` : 'Phase 3 · Opportunity Radar'}
               </StatusBadge>
               <StatusBadge tone="sky">$0 Zero-Budget Mode</StatusBadge>
-              <StatusBadge tone="amber">No Mock Leads Seeded Yet</StatusBadge>
+              <StatusBadge tone="amber">MOCK Test Data Only</StatusBadge>
             </div>
             <h1 className="mt-2.5 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-              AI Lead Finder &amp; Opportunity Radar
+              {activeNav === 'radar'
+                ? 'Opportunity Radar'
+                : 'AI Lead Finder & Opportunity Radar'}
             </h1>
             <p className="mt-1 text-sm text-slate-400">
-              Separate React + TypeScript + Tailwind frontend communicating with Python FastAPI locally.
+              {activeNav === 'radar'
+                ? 'Transparent 0–100 deterministic scoring with freshness decay, confidence factors, and duplicate detection.'
+                : 'Separate React + TypeScript + Tailwind frontend communicating with Python FastAPI locally.'}
             </p>
           </div>
         </header>
 
-        {activeNav === 'overview' ? (
+        {activeNav === 'radar' ? (
+          <OpportunityRadarPage />
+        ) : activeNav === 'overview' ? (
           <div className="space-y-6">
             <BackendStatusCard
               health={health}
@@ -118,8 +122,8 @@ export default function App() {
                 </p>
                 <h3 className="mt-2 text-lg font-semibold text-white">Opportunity Radar</h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-slate-400">
-                  Deterministic Python scoring across 5 opportunity categories. Ready to build with
-                  clearly labeled mock data in Phase 3.
+                  Active in Phase 3 with deterministic 0–100 scoring, freshness decay, duplicate
+                  detection, and clearly labeled MOCK companies.
                 </p>
               </div>
 
@@ -208,7 +212,9 @@ export default function App() {
           <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6">
             <div className="flex items-center gap-2 text-emerald-300">
               <Sparkles className="h-5 w-5" />
-              <h2 className="text-lg font-semibold text-white">Zero-Budget Rules &amp; Configuration</h2>
+              <h2 className="text-lg font-semibold text-white">
+                Zero-Budget Rules &amp; Configuration
+              </h2>
             </div>
             <ul className="mt-4 space-y-2.5 text-sm text-slate-300">
               <li>
@@ -241,8 +247,7 @@ export default function App() {
               {PLANNED_VIEW_INFO[activeNav].description}
             </p>
             <p className="mt-4 text-xs text-slate-500">
-              No fake leads or placeholder records are shown here yet. This module will be unlocked
-              after your approval for its phase.
+              This module will be unlocked after your approval for its phase.
             </p>
           </section>
         )}

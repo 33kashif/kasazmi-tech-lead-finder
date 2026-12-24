@@ -2,8 +2,7 @@
 
 A **zero-budget (\$0 mandatory cost)** local web application for discovering business opportunities, auditing public websites, tracking hiring/growth signals, and ranking high-value leads with **Opportunity Radar**.
 
-> **Project Status:** Phase 2 — SQLite Database complete (modular SQLAlchemy 2.0 + Alembic schema ready for future PostgreSQL / Supabase migration).  
-> No paid API keys, subscriptions, or cloud hosting are required.
+> **Project Status:** Phase 3 — Opportunity Radar (Core Feature) complete using clearly labeled fictional `MOCK` test data. No live external APIs, paid API keys, subscriptions, or cloud hosting are required.
 
 ---
 
@@ -107,11 +106,36 @@ Kasazmi-Tech-Lead-Finder/
 
 ---
 
+## Opportunity Radar (Phase 3 — MOCK Data Mode)
+
+- **Deterministic scoring engine** (`backend/app/services/radar/scoring.py`): transparent 0–100 score using `base_points × confidence × freshness_factor`, capped per category:
+  - Publicly hiring web developers: **max 30**
+  - No official website found: **max 25**
+  - Outdated or problematic website: **max 25**
+  - Newly established company: **max 15**
+  - Growth or expansion signals: **max 15**
+- **Priority tiers:** `Hot` (80–100), `Warm` (55–79), `Watch` (0–54)
+- **Duplicate detection** (`backend/app/services/dedup.py`): conservative checks on OSM ID, registry number, non-shared website domain, normalized phone, legal-suffix-stripped name, and location/proximity — always explains *why* two records matched without auto-merging unrelated companies.
+- **Seed 18 fictional `MOCK` companies** (uses reserved `.example` domains only):
+  ```powershell
+  cd backend
+  .\.venv\Scripts\python.exe -m app.db.seed_mock
+  ```
+  *(Or click **Seed 18 Fictional MOCK Companies** directly inside the Opportunity Radar screen!)*
+- **Radar API endpoints:**
+  - `POST /api/v1/radar/seed-mock` — idempotently seed mock test data
+  - `POST /api/v1/radar/recalculate` — recalculate scores without duplicating score rows
+  - `GET /api/v1/radar/opportunities` — filter, search, sort (`score_desc` / `newest_signal`)
+  - `GET /api/v1/radar/opportunities/{company_id}` — full category & signal breakdown
+  - `GET /api/v1/radar/duplicates` — flagged duplicate pairs with plain-English reasons
+
+---
+
 ## Phased Roadmap
 
 1. **Phase 1 (Complete):** Frontend & FastAPI backend foundation + health check
 2. **Phase 2 (Complete):** SQLite database (modular SQLAlchemy 2.0 + Alembic, PostgreSQL/Supabase-ready)
-3. **Phase 3:** Opportunity Radar core using clearly labeled mock test data
+3. **Phase 3 (Complete):** Opportunity Radar core using clearly labeled mock test data
 4. **Phase 4:** OpenStreetMap / Overpass business discovery (cached, ODbL attributed)
 5. **Phase 5:** Website auditing (SSRF-safe HTTPX, Playwright, Lighthouse, optional free PSI)
 6. **Phase 6:** Public developer hiring & announcement discovery
