@@ -1,0 +1,64 @@
+"""Environment-driven application settings using Pydantic Settings."""
+
+from functools import lru_cache
+from typing import Literal
+
+from pydantic import Field, field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Validated backend configuration loaded from environment or backend/.env."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        case_sensitive=False,
+    )
+
+    app_name: str = Field(
+        default="KASAZMI TECH Lead Finder & Opportunity Radar",
+        description="Human-readable application title.",
+    )
+    app_version: str = Field(default="0.1.0", description="Current semantic version.")
+    app_env: Literal["development", "testing", "production"] = "development"
+    app_host: str = "127.0.0.1"
+    app_port: int = Field(default=8000, ge=1, le=65535)
+
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    data_mode: Literal["mock", "live"] = "mock"
+    database_url: str = "sqlite:///./data/kasazmi.db"
+
+    ollama_enabled: bool = False
+    ollama_base_url: str = "http://127.0.0.1:11434"
+    ollama_model: str = "llama3.2:3b"
+
+    @field_validator("cors_origins")
+    @classmethod
+    def validate_cors_origins(cls, value: str) -> str:
+        origins = [item.strip() for item in value.split(",") if item.strip()]
+        if not origins:
+            raise ValueError("CORS_ORIGINS must include at least one allowed origin.")
+        return ",".join(origins)
+
+    @property
+    def cors_origins_list(self) -> list[str]:
+        """Parsed list of allowed browser origins for FastAPI CORS middleware."""
+        return [item.strip() for item in self.cors_origins.split(",") if item.strip()]
+
+    @property
+    def database_engine_label(self) -> str:
+        """Safe database backend name without exposing credentials or file paths."""
+        scheme = self.database_url.split(":", maxsplit=1)[0].lower()
+        if "sqlite" in scheme:
+            return "sqlite (planned: Phase 2)"
+        if "postgres" in scheme:
+            return "postgresql"
+        return scheme or "unconfigured"
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    """Return cached settings instance so config is parsed once per process."""
+    return Settings()

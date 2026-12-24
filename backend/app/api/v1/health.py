@@ -1,0 +1,104 @@
+"""Health check and roadmap status endpoints for Phase 1."""
+
+from datetime import datetime, timezone
+
+from fastapi import APIRouter, Depends
+
+from app.core.config import Settings, get_settings
+from app.schemas.health import HealthResponse, PhaseSummary, RoadmapResponse
+
+router = APIRouter(tags=["system"])
+
+ROADMAP_PHASES: list[PhaseSummary] = [
+    PhaseSummary(
+        number=1,
+        title="Frontend & FastAPI Backend",
+        status="in_progress",
+        summary="Separate React + Vite + Tailwind UI and Python FastAPI server with health check.",
+    ),
+    PhaseSummary(
+        number=2,
+        title="SQLite Database",
+        status="planned",
+        summary="Modular SQLAlchemy 2.0 + Alembic schema ready for future PostgreSQL/Supabase upgrade.",
+    ),
+    PhaseSummary(
+        number=3,
+        title="Opportunity Radar (Test Data)",
+        status="planned",
+        summary="Core deterministic scoring engine, freshness decay, deduplication, and labeled MOCK feed.",
+    ),
+    PhaseSummary(
+        number=4,
+        title="OpenStreetMap Discovery",
+        status="planned",
+        summary="Cached, rate-limited Overpass API business discovery with ODbL attribution.",
+    ),
+    PhaseSummary(
+        number=5,
+        title="Website Auditing",
+        status="planned",
+        summary="SSRF-safe HTTPX, Playwright, local Lighthouse, and optional free PageSpeed Insights.",
+    ),
+    PhaseSummary(
+        number=6,
+        title="Developer Opportunity Discovery",
+        status="planned",
+        summary="Public job RSS/JSON feeds, company announcements, and free public registries.",
+    ),
+    PhaseSummary(
+        number=7,
+        title="Business Contact Intelligence",
+        status="planned",
+        summary="Permitted public business contacts only with source URL citations (zero guessing).",
+    ),
+    PhaseSummary(
+        number=8,
+        title="CRM & Local Email Drafts",
+        status="planned",
+        summary="Lead pipeline, notes, tasks, saved lists, suppression list, and human approval queue.",
+    ),
+    PhaseSummary(
+        number=9,
+        title="Optional Local Ollama AI",
+        status="planned",
+        summary="Fact-grounded local model enhancer that remains 100% optional.",
+    ),
+    PhaseSummary(
+        number=10,
+        title="Testing & Optional Deployment",
+        status="planned",
+        summary="End-to-end QA, security audit, secret scan, and compliant free hosting evaluation.",
+    ),
+]
+
+
+@router.get("/health", response_model=HealthResponse, summary="Check backend health")
+def get_health(settings: Settings = Depends(get_settings)) -> HealthResponse:
+    """Verify the FastAPI server is running and report safe local configuration."""
+    ai_engine = (
+        f"deterministic-rules + ollama ({settings.ollama_model})"
+        if settings.ollama_enabled
+        else "deterministic-rules (no paid AI required)"
+    )
+
+    return HealthResponse(
+        status="ok",
+        app_name=settings.app_name,
+        version=settings.app_version,
+        environment=settings.app_env,
+        data_mode=settings.data_mode,
+        phase=1,
+        budget_mode="zero-budget",
+        database_status=settings.database_engine_label,
+        ai_engine=ai_engine,
+        ollama_enabled=settings.ollama_enabled,
+        timestamp_utc=datetime.now(timezone.utc).isoformat(),
+        message="Backend API is running locally in zero-budget mode.",
+    )
+
+
+@router.get("/roadmap", response_model=RoadmapResponse, summary="Get project phase status")
+def get_roadmap() -> RoadmapResponse:
+    """Expose the 10-phase zero-budget development roadmap for the UI."""
+    return RoadmapResponse(current_phase=1, zero_budget=True, phases=ROADMAP_PHASES)
