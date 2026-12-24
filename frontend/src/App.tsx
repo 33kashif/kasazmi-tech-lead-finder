@@ -1,36 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
-import { CheckCircle2, CircleDashed, Clock, Lock, Sparkles } from 'lucide-react';
+import { CheckCircle2, CircleDashed, Clock, Sparkles } from 'lucide-react';
 import { BackendStatusCard } from './components/dashboard/BackendStatusCard';
 import { Sidebar, type NavKey } from './components/layout/Sidebar';
 import { StatusBadge } from './components/ui/StatusBadge';
 import { fetchHealth, fetchRoadmap } from './lib/api';
 import { AuditsPage } from './pages/AuditsPage';
 import { ContactsPage } from './pages/ContactsPage';
+import { CrmPage } from './pages/CrmPage';
 import { DiscoveryPage } from './pages/DiscoveryPage';
 import { OpportunitiesPage } from './pages/OpportunitiesPage';
 import { OpportunityRadarPage } from './pages/OpportunityRadarPage';
 import type { HealthResponse, PhaseSummary } from './types/system';
-
-const PLANNED_VIEW_INFO: Record<
-  Exclude<
-    NavKey,
-    'overview' | 'radar' | 'companies' | 'audits' | 'hiring' | 'contacts' | 'settings'
-  >,
-  { phase: string; title: string; description: string }
-> = {
-  crm: {
-    phase: 'Phase 8',
-    title: 'Local CRM Pipeline',
-    description:
-      'Will track lead stages, notes, follow-up tasks, saved lists, CSV export, and Do Not Contact suppression directly in SQLite.',
-  },
-  drafts: {
-    phase: 'Phase 8',
-    title: 'Local Email Drafts & Approval Queue',
-    description:
-      'Will generate deterministic local email drafts for human review. No paid email service and no automatic unsolicited emails.',
-  },
-};
 
 export default function App() {
   const [activeNav, setActiveNav] = useState<NavKey>('radar');
@@ -75,7 +55,7 @@ export default function App() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge tone="emerald">
-                {health ? `Phase ${health.phase} · Active` : 'Phase 7 · Contact Intel'}
+                {health ? `Phase ${health.phase} · Active` : 'Phase 8 · CRM & Outreach'}
               </StatusBadge>
               <StatusBadge tone="sky">$0 Zero-Budget Mode</StatusBadge>
               <StatusBadge
@@ -83,7 +63,9 @@ export default function App() {
                   activeNav === 'companies' ||
                   activeNav === 'audits' ||
                   activeNav === 'hiring' ||
-                  activeNav === 'contacts'
+                  activeNav === 'contacts' ||
+                  activeNav === 'crm' ||
+                  activeNav === 'drafts'
                     ? 'emerald'
                     : 'amber'
                 }
@@ -96,7 +78,9 @@ export default function App() {
                       ? 'Public Feeds Only'
                       : activeNav === 'contacts'
                         ? 'Public Business Contacts'
-                        : 'REAL & MOCK Separated'}
+                        : activeNav === 'crm' || activeNav === 'drafts'
+                          ? 'No Auto-Send'
+                          : 'REAL & MOCK Separated'}
               </StatusBadge>
             </div>
             <h1 className="mt-2.5 text-2xl font-bold tracking-tight text-white sm:text-3xl">
@@ -110,7 +94,11 @@ export default function App() {
                       ? 'Public Hiring & Growth Opportunities'
                       : activeNav === 'contacts'
                         ? 'Public Business Contact Intelligence'
-                        : 'AI Lead Finder & Opportunity Radar'}
+                        : activeNav === 'crm'
+                          ? 'CRM & Pipeline Management'
+                          : activeNav === 'drafts'
+                            ? 'Smart Outreach Email Drafts'
+                            : 'AI Lead Finder & Opportunity Radar'}
             </h1>
             <p className="mt-1 text-sm text-slate-400">
               {activeNav === 'radar'
@@ -123,7 +111,9 @@ export default function App() {
                       ? 'Free public job boards and permitted RSS feeds classified across 7 digital-demand categories.'
                       : activeNav === 'contacts'
                         ? 'Publicly published business contacts with source URL provenance, verification history, and zero email guessing.'
-                        : 'Separate React + TypeScript + Tailwind frontend communicating with Python FastAPI locally.'}
+                        : activeNav === 'crm' || activeNav === 'drafts'
+                          ? '10-stage Kanban CRM, live charts, follow-up tasks, communication timeline, and zero-cost template drafts (.txt/.eml).'
+                          : 'Separate React + TypeScript + Tailwind frontend communicating with Python FastAPI locally.'}
             </p>
           </div>
         </header>
@@ -138,6 +128,10 @@ export default function App() {
           <OpportunitiesPage />
         ) : activeNav === 'contacts' ? (
           <ContactsPage />
+        ) : activeNav === 'crm' ? (
+          <CrmPage initialTab="dashboard" />
+        ) : activeNav === 'drafts' ? (
+          <CrmPage initialTab="table" />
         ) : activeNav === 'overview' ? (
           <div className="space-y-6">
             <BackendStatusCard
@@ -265,23 +259,7 @@ export default function App() {
             </ul>
           </section>
         ) : (
-          <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-8 text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-800 text-slate-300 ring-1 ring-slate-700">
-              <Lock className="h-5 w-5" />
-            </div>
-            <div className="mt-4">
-              <StatusBadge tone="sky">{PLANNED_VIEW_INFO[activeNav].phase}</StatusBadge>
-            </div>
-            <h2 className="mt-3 text-xl font-semibold text-white">
-              {PLANNED_VIEW_INFO[activeNav].title}
-            </h2>
-            <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-slate-400">
-              {PLANNED_VIEW_INFO[activeNav].description}
-            </p>
-            <p className="mt-4 text-xs text-slate-500">
-              This module will be unlocked after your approval for its phase.
-            </p>
-          </section>
+          <CrmPage initialTab="dashboard" />
         )}
       </main>
     </div>

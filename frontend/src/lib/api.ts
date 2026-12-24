@@ -1,4 +1,22 @@
 import type {
+  ApprovalStatus,
+  CrmDashboardResponse,
+  CrmLead,
+  CrmLeadDetail,
+  CrmLeadListResponse,
+  CrmStage,
+  DraftPreviewResponse,
+  DraftTemplateKey,
+  FollowUpStatus,
+  FollowUpTask,
+  ImportableCompanyItem,
+  LeadNote,
+  LeadPriority,
+  LeadSource,
+  OutreachDraft,
+  TemplatesCatalogResponse,
+} from '../types/crm';
+import type {
   CompanyContactProfileResponse,
   CompanyCrmPrepPayload,
   ContactDirectoryResponse,
@@ -416,4 +434,252 @@ export function fetchCompanyContactHistory(
     `/contacts/companies/${encodeURIComponent(companyId)}/history`,
     { method: 'GET', signal },
   );
+}
+
+// --- Phase 8: CRM & Smart Outreach Management ---
+
+export function fetchCrmDashboard(
+  dataType: 'all' | 'real' | 'mock' = 'all',
+  signal?: AbortSignal,
+): Promise<CrmDashboardResponse> {
+  return requestJson<CrmDashboardResponse>(`/crm/dashboard?data_type=${dataType}`, {
+    method: 'GET',
+    signal,
+  });
+}
+
+export function fetchOutreachTemplates(signal?: AbortSignal): Promise<TemplatesCatalogResponse> {
+  return requestJson<TemplatesCatalogResponse>('/crm/templates', { method: 'GET', signal });
+}
+
+export function fetchImportableCompanies(
+  dataType: 'all' | 'real' | 'mock' = 'all',
+  search?: string,
+  signal?: AbortSignal,
+): Promise<{ items: ImportableCompanyItem[]; total: number }> {
+  const query = new URLSearchParams({ data_type: dataType });
+  if (search?.trim()) query.set('search', search.trim());
+  return requestJson<{ items: ImportableCompanyItem[]; total: number }>(
+    `/crm/importable-companies?${query.toString()}`,
+    { method: 'GET', signal },
+  );
+}
+
+export function fetchCrmLeads(
+  params: {
+    search?: string;
+    status?: string;
+    priority?: string;
+    country?: string;
+    industry?: string;
+    tag?: string;
+    follow_up?: string;
+    include_archived?: boolean;
+    data_type?: 'all' | 'real' | 'mock';
+    sort_by?: string;
+    limit?: number;
+    offset?: number;
+  } = {},
+  signal?: AbortSignal,
+): Promise<CrmLeadListResponse> {
+  const query = new URLSearchParams();
+  if (params.search?.trim()) query.set('search', params.search.trim());
+  if (params.status) query.set('status', params.status);
+  if (params.priority) query.set('priority', params.priority);
+  if (params.country) query.set('country', params.country);
+  if (params.industry) query.set('industry', params.industry);
+  if (params.tag) query.set('tag', params.tag);
+  if (params.follow_up) query.set('follow_up', params.follow_up);
+  if (params.include_archived) query.set('include_archived', 'true');
+  if (params.data_type) query.set('data_type', params.data_type);
+  if (params.sort_by) query.set('sort_by', params.sort_by);
+  query.set('limit', String(params.limit ?? 100));
+  query.set('offset', String(params.offset ?? 0));
+  return requestJson<CrmLeadListResponse>(`/crm/leads?${query.toString()}`, {
+    method: 'GET',
+    signal,
+  });
+}
+
+export function createCrmLead(payload: {
+  company_name: string;
+  industry?: string;
+  website_url?: string;
+  country?: string;
+  city?: string;
+  business_email?: string;
+  business_phone?: string;
+  contact_source?: string;
+  lead_source?: LeadSource;
+  opportunity_score?: number | null;
+  opportunity_evidence?: string;
+  status?: CrmStage;
+  priority?: LeadPriority;
+  tags?: string[];
+  notes?: string;
+  next_follow_up_at?: string | null;
+  is_mock?: boolean;
+}): Promise<CrmLead> {
+  return requestJson<CrmLead>('/crm/leads', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function importCrmLeads(payload: {
+  company_ids: string[];
+  lead_source?: LeadSource;
+  default_status?: CrmStage;
+  default_priority?: LeadPriority;
+}): Promise<{
+  imported_count: number;
+  skipped_duplicate_count: number;
+  missing_ids: string[];
+  imported_lead_ids: string[];
+}> {
+  return requestJson('/crm/leads/import', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchCrmLeadDetail(
+  leadId: string,
+  signal?: AbortSignal,
+): Promise<CrmLeadDetail> {
+  return requestJson<CrmLeadDetail>(`/crm/leads/${encodeURIComponent(leadId)}`, {
+    method: 'GET',
+    signal,
+  });
+}
+
+export function updateCrmLead(
+  leadId: string,
+  payload: Record<string, unknown>,
+): Promise<CrmLead> {
+  return requestJson<CrmLead>(`/crm/leads/${encodeURIComponent(leadId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function changeCrmLeadStatus(
+  leadId: string,
+  payload: { status: CrmStage; note?: string; lost_reason?: string },
+): Promise<CrmLead> {
+  return requestJson<CrmLead>(`/crm/leads/${encodeURIComponent(leadId)}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function archiveOrDeleteLead(
+  leadId: string,
+  permanent = false,
+): Promise<{ message: string }> {
+  return requestJson<{ message: string }>(
+    `/crm/leads/${encodeURIComponent(leadId)}?permanent=${permanent ? 'true' : 'false'}`,
+    { method: 'DELETE' },
+  );
+}
+
+export function addLeadNote(leadId: string, content: string): Promise<LeadNote> {
+  return requestJson<LeadNote>(`/crm/leads/${encodeURIComponent(leadId)}/notes`, {
+    method: 'POST',
+    body: JSON.stringify({ content }),
+  });
+}
+
+export function fetchCrmFollowUps(
+  dataType: 'all' | 'real' | 'mock' = 'all',
+  signal?: AbortSignal,
+): Promise<{ overdue: FollowUpTask[]; upcoming: FollowUpTask[]; all: FollowUpTask[] }> {
+  return requestJson(`/crm/follow-ups?data_type=${dataType}`, { method: 'GET', signal });
+}
+
+export function scheduleLeadFollowUp(
+  leadId: string,
+  payload: { title: string; due_at: string; notes?: string },
+): Promise<FollowUpTask> {
+  return requestJson<FollowUpTask>(`/crm/leads/${encodeURIComponent(leadId)}/follow-ups`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateFollowUpTask(
+  taskId: string,
+  payload: { title?: string; due_at?: string; status?: FollowUpStatus; notes?: string },
+): Promise<FollowUpTask> {
+  return requestJson<FollowUpTask>(`/crm/follow-ups/${encodeURIComponent(taskId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function generateOutreachDraft(
+  leadId: string,
+  payload: {
+    template_key: DraftTemplateKey;
+    custom_note?: string;
+    recipient_address?: string;
+    save?: boolean;
+  },
+): Promise<DraftPreviewResponse> {
+  return requestJson<DraftPreviewResponse>(
+    `/crm/leads/${encodeURIComponent(leadId)}/drafts/generate`,
+    { method: 'POST', body: JSON.stringify(payload) },
+  );
+}
+
+export function saveOutreachDraft(
+  leadId: string,
+  payload: {
+    template_key?: string;
+    recipient_address?: string | null;
+    subject: string;
+    body: string;
+    generator_type?: 'template' | 'ollama' | 'manual';
+    personalization_facts?: Record<string, unknown> | null;
+  },
+): Promise<OutreachDraft> {
+  return requestJson<OutreachDraft>(`/crm/leads/${encodeURIComponent(leadId)}/drafts`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function updateOutreachDraft(
+  draftId: string,
+  payload: {
+    recipient_address?: string | null;
+    subject?: string;
+    body?: string;
+    approval_status?: ApprovalStatus;
+    consent_verified?: boolean;
+    suppress_reason?: string;
+  },
+): Promise<OutreachDraft> {
+  return requestJson<OutreachDraft>(`/crm/drafts/${encodeURIComponent(draftId)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function markOutreachDraftSent(
+  draftId: string,
+  payload: {
+    confirm_manually_sent: boolean;
+    sent_note?: string;
+    advance_status_to?: 'contacted' | 'proposal_sent' | 'none';
+  },
+): Promise<OutreachDraft> {
+  return requestJson<OutreachDraft>(`/crm/drafts/${encodeURIComponent(draftId)}/mark-sent`, {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getDraftExportUrl(draftId: string, format: 'txt' | 'eml'): string {
+  return `${API_BASE_URL}/crm/drafts/${encodeURIComponent(draftId)}/export?format=${format}`;
 }

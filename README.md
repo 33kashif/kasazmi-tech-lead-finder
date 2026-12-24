@@ -2,7 +2,7 @@
 
 A **zero-budget (\$0 mandatory cost)** local web application for discovering business opportunities, auditing public websites, tracking hiring/growth signals, and ranking high-value leads with **Opportunity Radar**.
 
-> **Project Status:** Phase 7 — Public Business Contact Intelligence complete (permitted business-level contacts only from OSM provenance & official company pages, zero email guessing, source URL citations, verification history, CRM prep fields, and `MOCK`/`REAL` separation). No paid APIs or subscriptions required.
+> **Project Status:** Phase 8 — CRM & Smart Outreach Management complete (10-stage drag-and-drop Kanban pipeline, live SQLite dashboard charts, follow-up tasks, communication timeline, zero-cost evidence-grounded email generator across 8 templates with `.txt`/`.eml` export, consent/manual-send guardrails, and Phase 9 Ollama hook). No paid APIs or subscriptions required.
 
 ---
 
@@ -214,6 +214,21 @@ Kasazmi-Tech-Lead-Finder/
 
 ---
 
+## CRM & Smart Outreach Management (Phase 8)
+
+- **Live CRM Dashboard:** Displays real SQLite counts for total, new, qualified, contacted, interested, follow-ups due, converted, lost, and conversion rate, plus charts (by status, industry, country, monthly discovery) and overdue/upcoming follow-up panels.
+- **10-Stage Pipeline (Kanban + Table):** `New`, `Researching`, `Qualified`, `Contacted`, `Follow-up Required`, `Interested`, `Proposal Sent`, `Negotiation`, `Converted`, and `Lost` with HTML5 drag-and-drop, quick stage selectors, and append-only `lead_status_history`.
+- **Lead Management & Deduplication:** Create manual leads or import directly from Opportunity Radar / OSM Discovery (`crm_leads.company_id` unique constraint prevents duplicates). Supports priority, tags, notes, safe archiving, and permanent deletion.
+- **Zero-Cost Template Outreach Engine (`backend/app/services/outreach/`):**
+  - 8 templates: Website Development, Website Redesign, Website Maintenance, Business Website Proposal, E-commerce Development, Custom Software Development, Follow-up Email, Proposal Follow-up.
+  - Personalizes strictly using verified `WebsiteAudit` and `PublicOpportunity` facts; when no evidence exists, falls back honestly to a general professional draft (`personalization_mode="general"`).
+  - Prepares the `OutreachDraftProvider` protocol + `OllamaDraftProviderStub` for optional local AI in **Phase 9** (zero API keys required).
+- **Outreach Editor & Safety Guardrails:** Versioned drafts (`v1`, `v2`, ...), personalization preview, clipboard copy, `.txt` and `.eml` (`X-Unsent: 1`) downloads. Draft approval requires `consent_verified=true` (enforced by API and SQLite CHECK constraint). **Never sends emails automatically** — recording an email as sent requires explicit human confirmation (`confirm_manually_sent=true`).
+- **Database tables (`crm_leads`, `lead_status_history`, `follow_up_tasks`, `communication_events`, `lead_notes`):** Plus extended `outreach_drafts` (`crm_lead_id`, `template_key`, `version_number`, `personalization_facts`, `sent_note`).
+- **CRM API endpoints (`/api/v1/crm/*`):** `GET /dashboard`, `GET /templates`, `GET /importable-companies`, `GET/POST /leads`, `POST /leads/import`, `GET/PATCH/DELETE /leads/{id}`, `PATCH /leads/{id}/status`, `POST /leads/{id}/notes`, `GET /follow-ups`, `POST /leads/{id}/follow-ups`, `PATCH /follow-ups/{task_id}`, `POST /leads/{id}/drafts/generate`, `GET/POST /leads/{id}/drafts`, `PATCH /drafts/{draft_id}`, `POST /drafts/{draft_id}/mark-sent`, `GET /drafts/{draft_id}/export?format=txt|eml`.
+
+---
+
 ## Phased Roadmap
 
 1. **Phase 1 (Complete):** Frontend & FastAPI backend foundation + health check
@@ -223,7 +238,7 @@ Kasazmi-Tech-Lead-Finder/
 5. **Phase 5 (Complete):** Automatic website auditing (SSRF-safe HTTPX, BeautifulSoup, optional Playwright/Lighthouse, PDF reports)
 6. **Phase 6 (Complete):** Public hiring & growth opportunity discovery (free job APIs, SSRF-safe RSS, 7 categories)
 7. **Phase 7 (Complete):** Public business contact intelligence (provenance, verification history, zero email guessing, CRM prep)
-8. **Phase 8:** Local CRM & email drafts (human approval required, no auto-send)
+8. **Phase 8 (Complete):** Local CRM & smart outreach drafts (10-stage Kanban, charts, follow-ups, `.txt`/`.eml`, no auto-send)
 9. **Phase 9:** Optional local Ollama AI enhancer
 10. **Phase 10:** Full QA testing & optional compliant deployment
 

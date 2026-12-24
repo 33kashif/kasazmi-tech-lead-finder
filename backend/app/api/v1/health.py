@@ -50,14 +50,14 @@ ROADMAP_PHASES: list[PhaseSummary] = [
     PhaseSummary(
         number=7,
         title="Business Contact Intelligence",
-        status="in_progress",
+        status="complete",
         summary="Permitted public business contacts only with provenance, verification history, and zero guessing.",
     ),
     PhaseSummary(
         number=8,
         title="CRM & Local Email Drafts",
-        status="planned",
-        summary="Lead pipeline, notes, tasks, saved lists, suppression list, and human approval queue.",
+        status="in_progress",
+        summary="10-stage Kanban CRM, live charts, follow-up tasks, communication timeline, and template email drafts (.txt/.eml).",
     ),
     PhaseSummary(
         number=9,
@@ -96,7 +96,7 @@ def get_health(settings: Settings = Depends(get_settings)) -> HealthResponse:
         version=settings.app_version,
         environment=settings.app_env,
         data_mode=settings.data_mode,
-        phase=7,
+        phase=8,
         budget_mode="zero-budget",
         database_status=db_status,
         ai_engine=ai_engine,
@@ -109,4 +109,4 @@ def get_health(settings: Settings = Depends(get_settings)) -> HealthResponse:
 @router.get("/roadmap", response_model=RoadmapResponse, summary="Get project phase status")
 def get_roadmap() -> RoadmapResponse:
     """Expose the 10-phase zero-budget development roadmap for the UI."""
-    return RoadmapResponse(current_phase=7, zero_budget=True, phases=ROADMAP_PHASES)
+    return RoadmapResponse(current_phase=8, zero_budget=True, phases=ROADMAP_PHASES)
