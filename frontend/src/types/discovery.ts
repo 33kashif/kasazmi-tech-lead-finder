@@ -51,6 +51,8 @@ export interface DiscoverRequest {
   longitude?: number | null;
   radius_km: number;
   industries: IndustryKey[];
+  business_name?: string | null;
+  provider?: 'osm' | 'tavily' | 'both';
   use_cache: boolean;
   max_elements?: number;
 }
@@ -69,6 +71,24 @@ export interface DiscoverRunResponse {
   signals_created: number;
   scores_calculated: number;
   discovered_at: string;
+  providers_used?: Array<{ provider: string; status: string; from_cache: boolean; count: number }>;
+  provider_errors?: Array<{ provider: string; error: string; fix: string }>;
+}
+
+export interface FitScoreBucket {
+  key: string;
+  label: string;
+  points: number;
+  max_points: number;
+  evidence: string;
+  source_urls: string[];
+}
+
+export interface FitScoreBreakdown {
+  total_score: number;
+  priority_label: string;
+  disclaimer: string;
+  buckets: FitScoreBucket[];
 }
 
 export interface DiscoveredBusinessItem {
@@ -91,6 +111,8 @@ export interface DiscoveredBusinessItem {
   crm_stage: string;
   saved_to_crm: boolean;
   is_mock: boolean;
+  data_status?: 'REAL' | 'MOCK' | 'TEST';
+  business_description?: string | null;
   radar_score: number | null;
   radar_tier: string | null;
   has_unverified_signals: boolean;
@@ -137,6 +159,7 @@ export interface DiscoveredBusinessDetailResponse extends DiscoveredBusinessItem
     is_verified?: boolean;
     expired?: boolean;
   }>;
+  fit_score?: FitScoreBreakdown | null;
 }
 
 export interface SaveToCrmResponse {

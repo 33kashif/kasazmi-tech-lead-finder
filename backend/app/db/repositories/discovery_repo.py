@@ -10,12 +10,15 @@ from sqlalchemy.orm import Session
 
 from app.db.models import (
     AuditLog,
+    BusinessContact,
     Company,
     CompanySource,
     HttpCache,
     OpportunityScore,
     OpportunitySignal,
+    PublicOpportunity,
     ScanJob,
+    WebsiteAudit,
 )
 from app.db.repositories.company_repo import extract_domain, normalize_company_name
 from app.db.repositories.radar_repo import RadarRepository
@@ -23,8 +26,10 @@ from app.services.connectors.osm_overpass import (
     OSM_ATTRIBUTION,
     DiscoveredBusiness,
 )
+from app.services.connectors.tavily_search import TavilyBusinessResult
+from app.services.radar.fit_score import compute_opportunity_fit_score
 
-WEBSITE_NOT_FOUND_LABEL = "Website not found in available sources"
+WEBSITE_NOT_FOUND_LABEL = "No official website found in checked sources."
 
 
 def website_display_label(website_url: str | None, website_status: str) -> str:
@@ -108,6 +113,8 @@ class DiscoveryRepository:
                     crm_stage="new",
                     saved_to_crm=False,
                     is_mock=False,
+                    data_status="REAL",
+                    business_description=item.business_description,
                     manually_edited_fields=[],
                     discovered_at=now,
                     last_seen_at=now,
@@ -134,6 +141,7 @@ class DiscoveryRepository:
                     "website_status": item.website_status,
                     "public_phone": item.public_phone,
                     "public_contact_email": item.public_contact_email,
+                    "business_description": item.business_description,
                 }
                 for field_name, new_value in candidate_fields.items():
                     if field_name in manual_fields or new_value is None:
@@ -323,6 +331,8 @@ class DiscoveryRepository:
             "crm_stage": company.crm_stage,
             "saved_to_crm": company.saved_to_crm,
             "is_mock": company.is_mock,
+            "data_status": "MOCK" if company.is_mock else (company.data_status or "REAL"),
+            "business_description": company.business_description,
             "radar_score": latest_score.total_score if latest_score else None,
             "radar_tier": latest_score.priority_tier if latest_score else None,
             "has_unverified_signals": unverified_count > 0,
@@ -454,7 +464,214 @@ class DiscoveryRepository:
             ],
             "radar_summary": latest_score.summary_text if latest_score else None,
             "radar_signals": signals,
+            "fit_score": self.compute_company_fit_score(company.id),
         }
+
+    def persist_tavily_results(
+        self,
+        results: list[TavilyBusinessResult],
+        *,
+        query_params: dict[str, Any],
+        from_cache: bool,
+    ) -> dict[str, Any]:
+        """Persist optional Tavily real-web discovery hits (never overwrites manual edits or MOCK)."""
+        now = datetime.now(timezone.utc)
+        created = 0
+        updated = 0
+        duplicates = 0
+        touched_ids: list[str] = []
+
+        for item in results:
+            norm_name = normalize_company_name(item.company_name)
+            if not norm_name:
+                continue
+            existing = self._session.scalar(
+                select(Company).where(
+                    Company.normalized_name == norm_name,
+                    Company.country == item.country,
+                    Company.city == item.city,
+                    Company.is_mock.is_(False),
+                )
+            )
+            if existing is None:
+                company = Company(
+                    legal_name=item.company_name,
+                    normalized_name=norm_name,
+                    industry=item.industry,
+                    country=item.country,
+                    city=item.city,
+                    website_url=item.website_url,
+                    website_domain=extract_domain(item.website_url),
+                    website_status="active" if item.website_url else "unchecked",
+                    business_description=item.business_description,
+                    crm_stage="new",
+                    saved_to_crm=False,
+                    is_mock=False,
+                    data_status="REAL",
+                    discovered_at=now,
+                    last_seen_at=now,
+                )
+                self._session.add(company)
+                self._session.flush()
+                created += 1
+            else:
+                manual = set(existing.manually_edited_fields or [])
+                changed = False
+                if not existing.website_url and item.website_url and "website_url" not in manual:
+                    existing.website_url = item.website_url
+                    existing.website_domain = extract_domain(item.website_url)
+                    existing.website_status = "active"
+                    changed = True
+                if not existing.business_description and item.business_description:
+                    existing.business_description = item.business_description
+                    changed = True
+                existing.last_seen_at = now
+                if changed:
+                    updated += 1
+                else:
+                    duplicates += 1
+                company = existing
+
+            touched_ids.append(company.id)
+            existing_src = self._session.scalar(
+                select(CompanySource).where(
+                    CompanySource.company_id == company.id,
+                    CompanySource.source_type == "search",
+                    CompanySource.source_url == item.source_url,
+                )
+            )
+            if existing_src is None:
+                self._session.add(
+                    CompanySource(
+                        company_id=company.id,
+                        source_type="search",
+                        source_name="Tavily Search API",
+                        source_url=item.source_url,
+                        attribution_text="Discovered via Tavily Web Search",
+                        raw_excerpt={"title": item.snippet_source_title},
+                        is_mock=False,
+                        fetched_at=now,
+                    )
+                )
+
+        self._session.add(
+            AuditLog(
+                actor="tavily_search",
+                action="discovery.tavily_search",
+                entity_type="scan_job",
+                is_mock=False,
+                details_json={
+                    "query_params": query_params,
+                    "from_cache": from_cache,
+                    "items_fetched": len(results),
+                    "companies_created": created,
+                    "companies_updated": updated,
+                    "duplicates_skipped": duplicates,
+                },
+            )
+        )
+        self._session.commit()
+        return {
+            "items_fetched": len(results),
+            "companies_created": created,
+            "companies_updated": updated,
+            "duplicates_skipped": duplicates,
+            "touched_ids": touched_ids,
+        }
+
+    def compute_company_fit_score(self, company_id: str) -> dict[str, Any] | None:
+        """Compute the explainable 7-factor Opportunity Fit Score (0-100) from DB evidence."""
+        company = self._session.get(Company, company_id)
+        if company is None:
+            return None
+
+        sources = list(
+            self._session.scalars(
+                select(CompanySource).where(CompanySource.company_id == company.id)
+            ).all()
+        )
+        all_urls = [s.source_url for s in sources if s.source_url]
+
+        latest_audit = self._session.scalar(
+            select(WebsiteAudit)
+            .where(
+                WebsiteAudit.company_id == company.id,
+                WebsiteAudit.audit_status.in_(("completed", "partial")),
+            )
+            .order_by(WebsiteAudit.audited_at.desc())
+        )
+        confirmed_issues: list[str] = []
+        if latest_audit and isinstance(latest_audit.issues_json, list):
+            confirmed_issues = [
+                str(i.get("title") or "")
+                for i in latest_audit.issues_json
+                if isinstance(i, dict) and i.get("status") == "confirmed_issue"
+            ]
+
+        opps = list(
+            self._session.scalars(
+                select(PublicOpportunity).where(
+                    PublicOpportunity.company_id == company.id,
+                    PublicOpportunity.verification_status.in_(("confirmed_evidence", "inferred_opportunity")),
+                )
+            ).all()
+        )
+        verified_new_sig = bool(
+            self._session.scalar(
+                select(OpportunitySignal.id).where(
+                    OpportunitySignal.company_id == company.id,
+                    OpportunitySignal.category == "newly_established",
+                    OpportunitySignal.is_verified.is_(True),
+                    OpportunitySignal.is_active.is_(True),
+                )
+            )
+        )
+        contacts = list(
+            self._session.scalars(
+                select(BusinessContact).where(BusinessContact.company_id == company.id)
+            ).all()
+        )
+        has_email = bool(
+            company.public_contact_email
+            or any(c.contact_type in {"general_email", "sales_email", "inquiry_email"} for c in contacts)
+        )
+        has_phone = bool(
+            company.public_phone
+            or any(c.contact_type == "business_phone" for c in contacts)
+        )
+
+        timestamps: list[datetime] = []
+        if company.last_seen_at:
+            timestamps.append(company.last_seen_at)
+        if company.discovered_at:
+            timestamps.append(company.discovered_at)
+        if latest_audit:
+            timestamps.append(latest_audit.audited_at)
+        for s in sources:
+            timestamps.append(s.fetched_at)
+        latest_ev = max(timestamps) if timestamps else None
+
+        breakdown = compute_opportunity_fit_score(
+            website_url=company.website_url,
+            website_status=company.website_status,
+            checked_source_count=len(sources),
+            confirmed_audit_issues=confirmed_issues,
+            audit_health_score=latest_audit.overall_health_score if latest_audit else None,
+            audit_source_url=latest_audit.source_url if latest_audit else None,
+            has_https=latest_audit.has_https if latest_audit else None,
+            mobile_friendly=latest_audit.mobile_friendly if latest_audit else None,
+            incorporated_date=company.incorporated_date,
+            verified_new_signal=verified_new_sig,
+            verified_hiring_or_expansion_signals=[o.title for o in opps],
+            hiring_source_urls=[o.source_url for o in opps if o.source_url],
+            industry=company.industry,
+            has_public_email=has_email,
+            has_public_phone=has_phone,
+            contact_source_urls=[s.source_url for s in sources[:3] if s.source_url],
+            last_evidence_at=latest_ev,
+            all_source_urls=all_urls,
+        )
+        return breakdown.to_dict()
 
     def save_to_crm(self, company_ids: list[str], *, actor: str = "local_user") -> dict[str, Any]:
         saved_count = 0

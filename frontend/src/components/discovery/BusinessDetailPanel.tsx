@@ -78,7 +78,7 @@ export function BusinessDetailPanel({
               <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge tone={detail.is_mock ? 'amber' : 'emerald'}>
-                    {detail.is_mock ? 'MOCK DATA' : 'REAL · OpenStreetMap'}
+                    {detail.is_mock ? 'MOCK DATA' : `${detail.data_status || 'REAL'} · Public Source`}
                   </StatusBadge>
                   {detail.saved_to_crm ? (
                     <StatusBadge tone="sky">Saved in CRM</StatusBadge>
@@ -152,9 +152,16 @@ export function BusinessDetailPanel({
                   <Mail className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
                   <div>
                     <p className="text-slate-400">Public Email</p>
-                    <p>{detail.public_contact_email ?? 'Not listed in available sources'}</p>
+                    <p>{detail.public_contact_email ?? 'Not found'}</p>
                   </div>
                 </div>
+
+                {detail.business_description ? (
+                  <div className="border-t border-slate-800 pt-2.5 text-slate-300">
+                    <p className="text-slate-400">Business Description (from source)</p>
+                    <p className="mt-0.5 leading-relaxed">{detail.business_description}</p>
+                  </div>
+                ) : null}
 
                 <div className="border-t border-slate-800 pt-2.5 text-slate-300">
                   <p className="text-slate-400">Address</p>
@@ -176,6 +183,43 @@ export function BusinessDetailPanel({
                   </div>
                 </div>
               </section>
+
+              {/* Opportunity Fit Score (7-Factor Lead-Priority Breakdown) */}
+              {detail.fit_score ? (
+                <section className="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="inline-flex items-center gap-2 text-sm font-semibold text-white">
+                      <Radar className="h-4 w-4 text-emerald-300" />
+                      Opportunity Fit Score
+                    </h4>
+                    <StatusBadge
+                      tone={
+                        detail.fit_score.total_score >= 65
+                          ? 'emerald'
+                          : detail.fit_score.total_score >= 40
+                            ? 'amber'
+                            : 'slate'
+                      }
+                    >
+                      {detail.fit_score.total_score}/100 · {detail.fit_score.priority_label}
+                    </StatusBadge>
+                  </div>
+                  <p className="mt-1 text-[11px] text-amber-200/90">{detail.fit_score.disclaimer}</p>
+                  <div className="mt-3 space-y-2">
+                    {detail.fit_score.buckets.map((b) => (
+                      <div key={b.key} className="rounded-lg border border-slate-800 bg-slate-950/70 p-2.5 text-xs">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-medium text-white">{b.label}</span>
+                          <span className="font-semibold text-emerald-300">
+                            {b.points}/{b.max_points} pts
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-[11px] text-slate-400">{b.evidence}</p>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              ) : null}
 
               {/* Opportunity Radar Status */}
               <section className="rounded-2xl border border-slate-800 bg-slate-900/50 p-4">

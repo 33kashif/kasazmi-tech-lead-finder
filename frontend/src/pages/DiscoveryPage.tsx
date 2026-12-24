@@ -69,6 +69,8 @@ export function DiscoveryPage() {
     'logistics',
   ]);
   const [useCache, setUseCache] = useState(true);
+  const [businessNameQuery, setBusinessNameQuery] = useState('');
+  const [providerMode, setProviderMode] = useState<'osm' | 'tavily' | 'both'>('osm');
   const [useCustomCoords, setUseCustomCoords] = useState(false);
   const [customCity, setCustomCity] = useState('Dubai');
   const [customCountry, setCustomCountry] = useState('UAE');
@@ -189,6 +191,8 @@ export function DiscoveryPage() {
             longitude: Number(customLon),
             radius_km: radiusKm,
             industries: selectedIndustries,
+            business_name: businessNameQuery.trim() || null,
+            provider: providerMode,
             use_cache: useCache,
           }
         : {
@@ -197,14 +201,20 @@ export function DiscoveryPage() {
             country: selectedArea?.country ?? 'UAE',
             radius_km: radiusKm,
             industries: selectedIndustries,
+            business_name: businessNameQuery.trim() || null,
+            provider: providerMode,
             use_cache: useCache,
           };
 
       const res = await runOsmDiscovery(payload);
+      const errSuffix =
+        res.provider_errors && res.provider_errors.length > 0
+          ? ` | Provider errors: ${res.provider_errors.map((e) => `${e.provider}: ${e.error}`).join('; ')}`
+          : '';
       setNotice(
-        `${res.from_cache ? 'Loaded from local SQLite cache' : 'Fetched live from Overpass API'}: ` +
-          `${res.items_fetched} OSM element(s) parsed → ${res.companies_created} new, ` +
-          `${res.companies_updated} updated, ${res.duplicates_skipped} duplicate(s) skipped.`,
+        `${res.from_cache ? 'Loaded from local SQLite cache' : 'Fetched live from provider(s)'}: ` +
+          `${res.items_fetched} record(s) retrieved → ${res.companies_created} new, ` +
+          `${res.companies_updated} updated, ${res.duplicates_skipped} duplicate(s) skipped.${errSuffix}`,
       );
       setDataFilter('real');
       await Promise.all([loadMetaAndStats(), loadBusinesses()]);
@@ -412,7 +422,7 @@ export function DiscoveryPage() {
           <div className="flex items-end gap-2">
             <button
               type="button"
-              disabled={discovering || selectedIndustries.length === 0}
+              disabled={discovering || (selectedIndustries.length === 0 && !businessNameQuery.trim())}
               onClick={() => void handleDiscover()}
               className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-60"
             >
@@ -420,6 +430,31 @@ export function DiscoveryPage() {
               {discovering ? 'Discovering...' : 'Discover Businesses'}
             </button>
           </div>
+        </div>
+
+        {/* Business Name Search & Provider Selector */}
+        <div className="mt-3 grid gap-3 md:grid-cols-3">
+          <label className="space-y-1 text-xs text-slate-400 md:col-span-2">
+            <span>Optional Business Name Search (overrides industry filter in OSM)</span>
+            <input
+              value={businessNameQuery}
+              onChange={(e) => setBusinessNameQuery(e.target.value)}
+              placeholder="e.g., Security, Facilities, Emaar, or exact company name…"
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white placeholder:text-slate-500"
+            />
+          </label>
+          <label className="space-y-1 text-xs text-slate-400">
+            <span>Real Data Provider</span>
+            <select
+              value={providerMode}
+              onChange={(e) => setProviderMode(e.target.value as 'osm' | 'tavily' | 'both')}
+              className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+            >
+              <option value="osm">OpenStreetMap (Free, no key)</option>
+              <option value="tavily">Tavily Search (Optional API key)</option>
+              <option value="both">Both OSM + Tavily</option>
+            </select>
+          </label>
         </div>
 
         {/* Industry Multi-Select Pills */}

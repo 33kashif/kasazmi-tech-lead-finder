@@ -1,3 +1,4 @@
+import type { ProviderProbeResponse, ProviderStatusItem } from '../types/providers';
 import type {
   AiAssistantResponse,
   AiHistoryItem,
@@ -771,4 +772,21 @@ export function deleteAiHistoryItem(interactionId: string): Promise<{ message: s
   return requestJson<{ message: string }>(`/ai/history/${encodeURIComponent(interactionId)}`, {
     method: 'DELETE',
   });
+}
+
+// --- Real-World Providers & CRM CSV Export ---
+
+export function fetchProvidersStatus(signal?: AbortSignal): Promise<ProviderStatusItem[]> {
+  return requestJson<ProviderStatusItem[]>('/providers/status', { method: 'GET', signal });
+}
+
+export function probeProvider(providerKey: string): Promise<ProviderProbeResponse> {
+  return requestJson<ProviderProbeResponse>(
+    `/providers/${encodeURIComponent(providerKey)}/probe`,
+    { method: 'POST' },
+  );
+}
+
+export function getCrmLeadsCsvUrl(dataType: 'all' | 'real' | 'mock' = 'real'): string {
+  return `${API_BASE_URL}/crm/leads/export?format=csv&data_type=${dataType}`;
 }

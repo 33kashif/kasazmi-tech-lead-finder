@@ -188,6 +188,7 @@ class DiscoveredBusiness:
     public_phone: str | None
     public_contact_email: str | None
     raw_tags: dict[str, Any]
+    business_description: str | None = None
     attribution_text: str = OSM_ATTRIBUTION
 
 
@@ -212,6 +213,7 @@ def build_overpass_query(
     longitude: float,
     radius_km: float,
     industries: list[str],
+    business_name: str | None = None,
     timeout_seconds: int = 25,
     max_elements: int = 120,
 ) -> str:
@@ -222,20 +224,31 @@ def build_overpass_query(
     clamped_timeout = max(5, min(60, int(timeout_seconds)))
     clamped_limit = max(1, min(250, int(max_elements)))
 
-    selected_keys = [k for k in industries if k in INDUSTRY_DEFINITIONS]
-    if not selected_keys:
-        selected_keys = list(INDUSTRY_DEFINITIONS.keys())
+    # Strict sanitization for optional business-name search (prevents Overpass QL / regex injection).
+    safe_name = ""
+    if business_name and business_name.strip():
+        safe_name = _NON_ALNUM_WS_RE.sub(" ", business_name).strip()
+        safe_name = re.sub(r"\s+", " ", safe_name)[:60]
 
-    # Deduplicate selector lines cleanly while preserving order.
     clauses: list[str] = []
-    seen: set[str] = set()
-    for key in selected_keys:
-        for selector in INDUSTRY_DEFINITIONS[key]["osm_selectors"]:
-            if selector not in seen:
-                seen.add(selector)
-                clauses.append(
-                    f"  nwr{selector}(around:{clamped_radius_m},{latitude:.5f},{longitude:.5f});"
-                )
+    if safe_name:
+        clauses.append(
+            f'  nwr["name"~"{safe_name}",i](around:{clamped_radius_m},{latitude:.5f},{longitude:.5f});'
+        )
+    else:
+        selected_keys = [k for k in industries if k in INDUSTRY_DEFINITIONS]
+        if not selected_keys:
+            selected_keys = list(INDUSTRY_DEFINITIONS.keys())
+
+        # Deduplicate selector lines cleanly while preserving order.
+        seen: set[str] = set()
+        for key in selected_keys:
+            for selector in INDUSTRY_DEFINITIONS[key]["osm_selectors"]:
+                if selector not in seen:
+                    seen.add(selector)
+                    clauses.append(
+                        f"  nwr{selector}(around:{clamped_radius_m},{latitude:.5f},{longitude:.5f});"
+                    )
 
     joined = "\n".join(clauses)
     return (
@@ -468,6 +481,11 @@ def parse_overpass_elements(
                     tags.get("email") or tags.get("contact:email")
                 ),
                 raw_tags=safe_tags,
+                business_description=(
+                    str(tags.get("description")).strip()[:500]
+                    if isinstance(tags.get("description"), str) and tags.get("description").strip()
+                    else None
+                ),
             )
         )
 
@@ -483,6 +501,7 @@ def fetch_overpass_businesses(
     city: str,
     country: str,
     industries: list[str],
+    business_name: str | None = None,
     use_cache: bool = True,
     max_elements: int = 120,
     http_client: httpx.Client | None = None,
@@ -499,13 +518,15 @@ def fetch_overpass_businesses(
         longitude=longitude,
         radius_km=radius_km,
         industries=industries,
+        business_name=business_name,
         timeout_seconds=max(5, int(settings.overpass_timeout_seconds) - 5),
         max_elements=max_elements,
     )
     cache_key = _compute_cache_key(endpoint, query)
+    name_part = f", name={business_name.strip()}" if business_name and business_name.strip() else ""
     summary = (
         f"city={city}, country={country}, lat={latitude:.4f}, lon={longitude:.4f}, "
-        f"radius={radius_km:.1f}km, industries={','.join(sorted(industries))}"
+        f"radius={radius_km:.1f}km, industries={','.join(sorted(industries))}{name_part}"
     )
 
     now = datetime.now(timezone.utc)

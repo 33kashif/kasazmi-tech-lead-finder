@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import csv
+import io
 import re
 from typing import Literal
 
@@ -169,6 +171,78 @@ def list_leads(
         offset=offset,
     )
     return CrmLeadListResponse.model_validate(data)
+
+
+def _csv_safe(value: object) -> str:
+    """Prevent CSV formula injection in Excel/Sheets (prefix leading =, +, -, @)."""
+    text = str(value if value is not None else "")
+    if text and text[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + text
+    return text
+
+
+@router.get("/leads/export", summary="Export CRM leads safely as CSV (formula-injection protected)")
+def export_leads_csv(
+    data_type: Literal["all", "real", "mock"] = Query(default="real"),
+    include_archived: bool = Query(default=False),
+    repo: CrmRepository = Depends(_get_repo),
+) -> Response:
+    data = repo.list_leads(
+        include_archived=include_archived,
+        data_type=data_type,
+        limit=1000,
+        offset=0,
+    )
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(
+        [
+            "Company Name",
+            "Data Status",
+            "Industry",
+            "City",
+            "Country",
+            "Website",
+            "Business Email",
+            "Business Phone",
+            "Contact Source",
+            "Opportunity Score",
+            "Stage",
+            "Priority",
+            "Tags",
+            "Notes",
+            "Last Contacted",
+            "Next Follow-up",
+            "Created At",
+        ]
+    )
+    for item in data["items"]:
+        writer.writerow(
+            [
+                _csv_safe(item["company_name"]),
+                "MOCK" if item["is_mock"] else "REAL",
+                _csv_safe(item["industry"]),
+                _csv_safe(item["city"]),
+                _csv_safe(item["country"]),
+                _csv_safe(item["website_url"] or "No official website found in checked sources."),
+                _csv_safe(item["business_email"] or "Not found"),
+                _csv_safe(item["business_phone"] or "Not found"),
+                _csv_safe(item["contact_source"] or "Not found"),
+                item["opportunity_score"] if item["opportunity_score"] is not None else "",
+                _csv_safe(item["status"]),
+                _csv_safe(item["priority"]),
+                _csv_safe(", ".join(item["tags"] or [])),
+                _csv_safe(item["notes"]),
+                item["last_contacted_at"].isoformat() if item["last_contacted_at"] else "",
+                item["next_follow_up_at"].isoformat() if item["next_follow_up_at"] else "",
+                item["created_at"].isoformat() if item["created_at"] else "",
+            ]
+        )
+    return Response(
+        content=buf.getvalue().encode("utf-8-sig"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="kasazmi-crm-leads.csv"'},
+    )
 
 
 @router.get("/leads/{lead_id}", response_model=CrmLeadDetailResponse, summary="Get complete CRM lead profile & timeline")

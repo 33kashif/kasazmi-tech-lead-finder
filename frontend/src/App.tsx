@@ -11,6 +11,7 @@ import { CrmPage } from './pages/CrmPage';
 import { DiscoveryPage } from './pages/DiscoveryPage';
 import { OpportunitiesPage } from './pages/OpportunitiesPage';
 import { OpportunityRadarPage } from './pages/OpportunityRadarPage';
+import { ProvidersPage } from './pages/ProvidersPage';
 import type { HealthResponse, PhaseSummary } from './types/system';
 
 export default function App() {
@@ -67,7 +68,8 @@ export default function App() {
                   activeNav === 'contacts' ||
                   activeNav === 'crm' ||
                   activeNav === 'drafts' ||
-                  activeNav === 'ai'
+                  activeNav === 'ai' ||
+                  activeNav === 'providers'
                     ? 'emerald'
                     : 'amber'
                 }
@@ -84,7 +86,9 @@ export default function App() {
                           ? 'No Auto-Send'
                           : activeNav === 'ai'
                             ? 'Local Ollama Optional'
-                            : 'REAL & MOCK Separated'}
+                            : activeNav === 'providers'
+                              ? 'Zero Exposed Keys'
+                              : 'REAL & MOCK Separated'}
               </StatusBadge>
             </div>
             <h1 className="mt-2.5 text-2xl font-bold tracking-tight text-white sm:text-3xl">
@@ -104,7 +108,9 @@ export default function App() {
                             ? 'Smart Outreach Email Drafts'
                             : activeNav === 'ai'
                               ? 'Local AI Assistant (Ollama)'
-                              : 'AI Lead Finder & Opportunity Radar'}
+                              : activeNav === 'providers'
+                                ? 'Data Provider Status & Configuration'
+                                : 'AI Lead Finder & Opportunity Radar'}
             </h1>
             <p className="mt-1 text-sm text-slate-400">
               {activeNav === 'radar'
@@ -142,6 +148,8 @@ export default function App() {
           <CrmPage initialTab="table" />
         ) : activeNav === 'ai' ? (
           <AiAssistantPage />
+        ) : activeNav === 'providers' ? (
+          <ProvidersPage />
         ) : activeNav === 'overview' ? (
           <div className="space-y-6">
             <BackendStatusCard

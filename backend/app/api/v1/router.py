@@ -10,6 +10,7 @@ from app.api.v1.crm import router as crm_router
 from app.api.v1.discovery import router as discovery_router
 from app.api.v1.health import router as health_router
 from app.api.v1.opportunities import router as opportunities_router
+from app.api.v1.providers import router as providers_router
 from app.api.v1.radar import router as radar_router
 
 api_router = APIRouter()
@@ -22,3 +23,4 @@ api_router.include_router(opportunities_router)
 api_router.include_router(contacts_router)
 api_router.include_router(crm_router)
 api_router.include_router(ai_router)
+api_router.include_router(providers_router)

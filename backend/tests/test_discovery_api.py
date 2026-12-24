@@ -107,7 +107,7 @@ def test_discover_persists_real_records_dedupes_and_protects_manual_edits(
 
     # Verify DuneSpark's missing OSM website is labeled cautiously and earns 0 Radar points!
     dunespark = next(i for i in real_list["items"] if i["legal_name"] == "DuneSpark Facility Maintenance")
-    assert dunespark["website_status_label"] == "Website not found in available sources"
+    assert dunespark["website_status_label"] == "No official website found in checked sources."
     assert dunespark["radar_score"] == 0
     assert dunespark["has_unverified_signals"] is True
 

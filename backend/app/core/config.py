@@ -59,6 +59,12 @@ class Settings(BaseSettings):
     overpass_cache_ttl_hours: int = Field(default=168, ge=1, le=720)
     overpass_daily_max_requests: int = Field(default=60, ge=1, le=500)
 
+    # Optional Tavily Search API (strictly backend-only; free tier optional, NO billing auto-enabled).
+    tavily_api_key: str | None = Field(default=None, description="Optional Tavily API key.")
+    tavily_base_url: str = "https://api.tavily.com/search"
+    tavily_timeout_seconds: float = Field(default=20.0, ge=5.0, le=60.0)
+    tavily_daily_max_requests: int = Field(default=25, ge=1, le=200)
+
     # Phase 5: SSRF-safe website auditing settings (zero paid APIs).
     audit_user_agent: str = (
         "KASAZMI-TECH-Website-Auditor/0.5 (+local research tool; respects robots.txt)"

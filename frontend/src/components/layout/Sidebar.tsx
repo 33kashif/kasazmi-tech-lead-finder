@@ -6,6 +6,7 @@ import {
   Contact2,
   Database,
   Mail,
+  PlugZap,
   Radar,
   SearchCheck,
   ShieldCheck,
@@ -23,6 +24,7 @@ export type NavKey =
   | 'crm'
   | 'drafts'
   | 'ai'
+  | 'providers'
   | 'settings';
 
 interface NavItem {
@@ -42,6 +44,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'crm', label: 'CRM Pipeline', phaseLabel: 'LIVE', icon: Database },
   { key: 'drafts', label: 'Email Drafts', phaseLabel: 'LIVE', icon: Mail },
   { key: 'ai', label: 'AI Assistant', phaseLabel: 'OPT', icon: Bot },
+  { key: 'providers', label: 'Providers', phaseLabel: 'LIVE', icon: PlugZap },
   { key: 'settings', label: 'Settings & Rules', icon: Settings },
 ];
 

@@ -145,6 +145,15 @@ The app works **100% without Ollama**. To enable optional local AI inference:
 
 ---
 
+## Real-World Customer Discovery Upgrades (Live Dubai Edition)
+- **3-State Record Status (`REAL` | `MOCK` | `TEST`):** Stored in `companies.data_status`, defaulted to `REAL` in Discovery/Providers/CSV Export, never silently substituting mock records when a live provider fails.
+- **Optional Tavily Search API (`backend/.env` only):** Leave `TAVILY_API_KEY=` blank to run 100% free with OpenStreetMap only, or add a free-tier Tavily key to discover official websites by location, industry, and **business name** (never put API keys in `frontend/.env`).
+- **7-Factor Opportunity Fit Score (`0–100`):** Transparent lead-priority score (`No official website: 25`, `Serious website problems: 20`, `Verified new business: 15`, `Public hiring/expansion: 15`, `Target industry relevance: 10`, `Public contact info: 5`, `Evidence freshness & reliability: 10`) — explicitly labeled as a priority heuristic, not a guarantee.
+- **Provider Status Page (`Providers` in sidebar):** Live Connected/Disconnected indicators, last success/error timestamps, record/request totals, API usage notes, and fix hints (zero exposed keys).
+- **CRM CSV Export:** Formula-injection-safe export via `GET /api/v1/crm/leads/export?format=csv&data_type=real` (or click **Export CSV** in **CRM Pipeline**).
+
+---
+
 ## Known Limitations & Honest Security Scope
 - **Local Single-User Tool (No Auth Layer):** v1.0 has no user login/RBAC. Do **not** expose the backend publicly without adding authentication and HTTPS.
 - **Static HTML Extraction:** JavaScript-only SPAs may hide contacts/metadata unless optional Playwright is installed and enabled.

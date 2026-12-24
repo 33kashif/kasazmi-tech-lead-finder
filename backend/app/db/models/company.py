@@ -56,6 +56,10 @@ class Company(TimestampMixin, Base):
             "longitude IS NULL OR (longitude >= -180 AND longitude <= 180)",
             name="longitude_range",
         ),
+        CheckConstraint(
+            "data_status IN ('REAL', 'MOCK', 'TEST')",
+            name="data_status_valid",
+        ),
         Index("ix_companies_location", "country", "city"),
     )
 
@@ -85,6 +89,14 @@ class Company(TimestampMixin, Base):
     saved_to_crm: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, index=True)
     do_not_contact: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     is_mock: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, index=True)
+    data_status: Mapped[str] = mapped_column(
+        String(10),
+        nullable=False,
+        default="REAL",
+        server_default="REAL",
+        index=True,
+    )
+    business_description: Mapped[str | None] = mapped_column(Text, nullable=True)
     manually_edited_fields: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
     discovered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

@@ -23,6 +23,7 @@ import {
   fetchCrmDashboard,
   fetchCrmFollowUps,
   fetchCrmLeads,
+  getCrmLeadsCsvUrl,
   updateFollowUpTask,
 } from '../lib/api';
 import {
@@ -223,6 +224,12 @@ export function CrmPage({ initialTab = 'dashboard' }: CrmPageProps) {
             <option value="real">REAL only</option>
             <option value="mock">MOCK only</option>
           </select>
+          <a
+            href={getCrmLeadsCsvUrl(dataType)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800"
+          >
+            <Download className="h-3.5 w-3.5" /> Export CSV
+          </a>
           <button
             type="button"
             onClick={() => setShowImport(true)}

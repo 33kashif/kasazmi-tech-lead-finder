@@ -14,6 +14,7 @@ from app.db.models.crm import (
 from app.db.models.operations import AuditLog, HttpCache, ScanJob
 from app.db.models.opportunity import PublicOpportunity
 from app.db.models.outreach import OutreachDraft
+from app.db.models.providers import ProviderStatus
 from app.db.models.radar import OpportunityScore, OpportunitySignal
 
 __all__ = [
@@ -33,6 +34,7 @@ __all__ = [
     "OpportunityScore",
     "OpportunitySignal",
     "OutreachDraft",
+    "ProviderStatus",
     "PublicOpportunity",
     "ScanJob",
     "WebsiteAudit",

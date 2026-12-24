@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models import ScanJob
 from app.db.repositories.discovery_repo import DiscoveryRepository
+from app.db.repositories.provider_repo import ProviderStatusRepository
 from app.db.session import get_db
 from app.schemas.discovery import (
     AreaPresetItem,
@@ -31,6 +32,10 @@ from app.services.connectors.osm_overpass import (
     OverpassServiceError,
     fetch_overpass_businesses,
     get_overpass_limiter,
+)
+from app.services.connectors.tavily_search import (
+    TavilyServiceError,
+    search_tavily_businesses,
 )
 
 router = APIRouter(prefix="/discovery", tags=["business-discovery"])
@@ -98,59 +103,157 @@ def discover_businesses(
     city = preset.city if (preset and payload.city == "Dubai" and preset.city != "Dubai") else payload.city.strip()
     country = preset.country if (preset and payload.country == "UAE" and preset.country != "UAE") else payload.country.strip()
     industries = list(payload.industries) if payload.industries else list(INDUSTRY_DEFINITIONS.keys())
+    prov_repo = ProviderStatusRepository(db)
+    repo = DiscoveryRepository(db)
+    providers_used: list[dict[str, object]] = []
+    provider_errors: list[dict[str, object]] = []
 
-    try:
-        businesses, from_cache, query_summary = fetch_overpass_businesses(
-            db,
-            latitude=latitude,
-            longitude=longitude,
-            radius_km=payload.radius_km,
-            city=city,
-            country=country,
-            industries=industries,
-            use_cache=payload.use_cache,
-            max_elements=payload.max_elements,
-        )
-    except OverpassServiceError as exc:
-        # Log failed scan gracefully without exposing internal stack traces.
-        db.add(
-            ScanJob(
-                scan_type="osm",
+    osm_stats: dict[str, object] | None = None
+    query_parts: list[str] = []
+    any_cache = False
+    total_fetched = 0
+    total_created = 0
+    total_updated = 0
+    total_dups = 0
+    total_signals = 0
+    total_scores = 0
+    scan_job_id = "tavily-only"
+    discovered_at = datetime.now(timezone.utc)
+
+    # 1. OpenStreetMap / Overpass provider
+    if payload.provider in {"osm", "both"}:
+        try:
+            businesses, from_cache, query_summary = fetch_overpass_businesses(
+                db,
+                latitude=latitude,
+                longitude=longitude,
+                radius_km=payload.radius_km,
+                city=city,
+                country=country,
+                industries=industries,
+                business_name=payload.business_name,
+                use_cache=payload.use_cache,
+                max_elements=payload.max_elements,
+            )
+            osm_stats = repo.persist_osm_results(
+                businesses,
                 query_params={
                     "city": city,
                     "country": country,
+                    "latitude": latitude,
+                    "longitude": longitude,
                     "radius_km": payload.radius_km,
                     "industries": industries,
+                    "business_name": payload.business_name,
                 },
-                data_mode="live",
-                status="failed",
-                error_message=str(exc),
-                started_at=datetime.now(timezone.utc),
-                finished_at=datetime.now(timezone.utc),
+                from_cache=from_cache,
             )
-        )
-        db.commit()
-        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+            prov_repo.record_success("osm_overpass", records_retrieved=len(businesses), http_status=200)
+            providers_used.append({"provider": "osm_overpass", "status": "ok", "from_cache": from_cache, "count": len(businesses)})
+            query_parts.append(query_summary)
+            any_cache = any_cache or from_cache
+            scan_job_id = str(osm_stats["scan_job_id"])
+            discovered_at = osm_stats["discovered_at"]  # type: ignore[assignment]
+            total_fetched += int(osm_stats["items_fetched"])  # type: ignore[arg-type]
+            total_created += int(osm_stats["companies_created"])  # type: ignore[arg-type]
+            total_updated += int(osm_stats["companies_updated"])  # type: ignore[arg-type]
+            total_dups += int(osm_stats["duplicates_skipped"])  # type: ignore[arg-type]
+            total_signals += int(osm_stats["signals_created"])  # type: ignore[arg-type]
+            total_scores += int(osm_stats["scores_calculated"])  # type: ignore[arg-type]
+        except OverpassServiceError as exc:
+            prov_repo.record_error("osm_overpass", error_message=str(exc), http_status=exc.status_code)
+            db.add(
+                ScanJob(
+                    scan_type="osm",
+                    query_params={
+                        "city": city,
+                        "country": country,
+                        "radius_km": payload.radius_km,
+                        "industries": industries,
+                        "business_name": payload.business_name,
+                    },
+                    data_mode="live",
+                    status="failed",
+                    error_message=str(exc),
+                    started_at=datetime.now(timezone.utc),
+                    finished_at=datetime.now(timezone.utc),
+                )
+            )
+            db.commit()
+            if payload.provider == "osm":
+                raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+            provider_errors.append({
+                "provider": "osm_overpass",
+                "error": str(exc),
+                "fix": "Retry shortly, reduce radius, or inspect Providers page.",
+            })
 
-    repo = DiscoveryRepository(db)
-    stats = repo.persist_osm_results(
-        businesses,
-        query_params={
-            "city": city,
-            "country": country,
-            "latitude": latitude,
-            "longitude": longitude,
-            "radius_km": payload.radius_km,
-            "industries": industries,
-        },
-        from_cache=from_cache,
-    )
+    # 2. Optional Tavily Search API provider (never silently falls back to mock data!)
+    if payload.provider in {"tavily", "both"}:
+        industry_label = INDUSTRY_DEFINITIONS[industries[0]]["label"] if industries else "Business"
+        if payload.business_name and payload.business_name.strip():
+            tavily_query = f'"{payload.business_name.strip()}" {city} {country} official website'
+        else:
+            tavily_query = f"{industry_label} in {city} {country} official website"
+        try:
+            t_results, t_cache, t_status = search_tavily_businesses(
+                db,
+                query=tavily_query,
+                industry=industry_label,
+                city=city,
+                country=country,
+                use_cache=payload.use_cache,
+            )
+            t_stats = repo.persist_tavily_results(
+                t_results,
+                query_params={"query": tavily_query, "city": city, "country": country},
+                from_cache=t_cache,
+            )
+            prov_repo.record_success("tavily_search", records_retrieved=len(t_results), http_status=t_status)
+            providers_used.append({"provider": "tavily_search", "status": "ok", "from_cache": t_cache, "count": len(t_results)})
+            query_parts.append(f"tavily='{tavily_query}'")
+            any_cache = any_cache or t_cache
+            total_fetched += int(t_stats["items_fetched"])
+            total_created += int(t_stats["companies_created"])
+            total_updated += int(t_stats["companies_updated"])
+            total_dups += int(t_stats["duplicates_skipped"])
+        except TavilyServiceError as exc:
+            prov_repo.record_error(
+                "tavily_search",
+                error_message=str(exc),
+                http_status=exc.http_status,
+                connected=False if exc.status_code == 503 else None,
+            )
+            if payload.provider == "tavily":
+                raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+            provider_errors.append({
+                "provider": "tavily_search",
+                "error": str(exc),
+                "fix": "Set TAVILY_API_KEY in backend/.env (never frontend/.env) and restart FastAPI.",
+            })
+
+    if not providers_used and provider_errors:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="; ".join(str(e["error"]) for e in provider_errors),
+        )
+
     return DiscoverRunResponse(
-        **stats,
-        query_summary=query_summary,
+        scan_job_id=scan_job_id,
+        from_cache=any_cache,
+        items_fetched=total_fetched,
+        companies_created=total_created,
+        companies_updated=total_updated,
+        duplicates_skipped=total_dups,
+        signals_created=total_signals,
+        scores_calculated=total_scores,
+        discovered_at=discovered_at,
+        query_summary=" | ".join(query_parts),
         attribution_text=OSM_ATTRIBUTION,
         license_url=OSM_LICENSE_URL,
         completeness_notice=COMPLETENESS_NOTICE,
+        providers_used=providers_used,
+        provider_errors=provider_errors,
     )
 
 
@@ -236,3 +339,17 @@ def get_discovered_business_detail(
             detail="Business not found.",
         )
     return DiscoveredBusinessDetailResponse(**detail)
+
+
+@router.get(
+    "/fit-score/{company_id}",
+    summary="Compute explainable 7-factor Opportunity Fit Score (0-100)",
+)
+def get_company_fit_score(
+    company_id: str,
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    score = DiscoveryRepository(db).compute_company_fit_score(company_id)
+    if score is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Company not found.")
+    return score

@@ -53,6 +53,8 @@ class DiscoverRequest(BaseModel):
     longitude: float | None = Field(default=None, ge=-180, le=180)
     radius_km: float = Field(default=3.0, ge=0.5, le=15.0)
     industries: list[IndustryKey] = Field(default_factory=list)
+    business_name: str | None = Field(default=None, max_length=100)
+    provider: Literal["osm", "tavily", "both"] = "osm"
     use_cache: bool = True
     max_elements: int = Field(default=120, ge=10, le=250)
 
@@ -77,6 +79,8 @@ class DiscoverRunResponse(BaseModel):
     signals_created: int
     scores_calculated: int
     discovered_at: datetime
+    providers_used: list[dict[str, object]] = Field(default_factory=list)
+    provider_errors: list[dict[str, object]] = Field(default_factory=list)
 
 
 class DiscoveredBusinessItem(BaseModel):
@@ -99,6 +103,8 @@ class DiscoveredBusinessItem(BaseModel):
     crm_stage: str
     saved_to_crm: bool
     is_mock: bool
+    data_status: str = "REAL"
+    business_description: str | None = None
     radar_score: int | None = None
     radar_tier: str | None = None
     has_unverified_signals: bool = False
@@ -124,6 +130,7 @@ class DiscoveredBusinessDetailResponse(DiscoveredBusinessItem):
     sources: list[dict[str, object]]
     radar_summary: str | None = None
     radar_signals: list[dict[str, object]]
+    fit_score: dict[str, object] | None = None
 
 
 class SaveToCrmRequest(BaseModel):
