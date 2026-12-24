@@ -48,8 +48,11 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# IDE / OS
+# IDE / OS / Logs
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
+*.log
+*.bak
+*.tmp

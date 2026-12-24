@@ -62,14 +62,14 @@ ROADMAP_PHASES: list[PhaseSummary] = [
     PhaseSummary(
         number=9,
         title="Optional Local Ollama AI",
-        status="in_progress",
+        status="complete",
         summary="Loopback-only optional Ollama integration with company analysis, Radar explanations, tones, chat assistant, and fallback.",
     ),
     PhaseSummary(
         number=10,
         title="Testing & Optional Deployment",
-        status="planned",
-        summary="End-to-end QA, security audit, secret scan, and compliant free hosting evaluation.",
+        status="complete",
+        summary="End-to-end QA, security headers/CORS/path hardening, Vite chunking, Windows startup script, and deployment guides.",
     ),
 ]
 
@@ -96,7 +96,7 @@ def get_health(settings: Settings = Depends(get_settings)) -> HealthResponse:
         version=settings.app_version,
         environment=settings.app_env,
         data_mode=settings.data_mode,
-        phase=9,
+        phase=10,
         budget_mode="zero-budget",
         database_status=db_status,
         ai_engine=ai_engine,
@@ -109,4 +109,4 @@ def get_health(settings: Settings = Depends(get_settings)) -> HealthResponse:
 @router.get("/roadmap", response_model=RoadmapResponse, summary="Get project phase status")
 def get_roadmap() -> RoadmapResponse:
     """Expose the 10-phase zero-budget development roadmap for the UI."""
-    return RoadmapResponse(current_phase=9, zero_budget=True, phases=ROADMAP_PHASES)
+    return RoadmapResponse(current_phase=10, zero_budget=True, phases=ROADMAP_PHASES)

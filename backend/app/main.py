@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     """Startup and shutdown hooks."""
     settings = get_settings()
-    configure_logging("INFO")
+    configure_logging(settings.log_level)
     get_engine()
     logger.info(
         "Starting %s v%s (env=%s, db=%s, data_mode=%s, zero-budget)",
@@ -47,8 +47,20 @@ def create_app() -> FastAPI:
             "Zero-budget local API for discovering public business opportunities, "
             "auditing websites, and powering Opportunity Radar."
         ),
+        docs_url="/docs" if settings.enable_api_docs else None,
+        redoc_url="/redoc" if settings.enable_api_docs else None,
+        openapi_url="/openapi.json" if settings.enable_api_docs else None,
         lifespan=lifespan,
     )
+
+    @app.middleware("http")
+    async def add_security_headers(request: Request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+        return response
 
     app.add_middleware(
         CORSMiddleware,

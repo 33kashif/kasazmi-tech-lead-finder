@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 
 from app.db.models import AuditLog, Company, OpportunityScore, OpportunitySignal, WebsiteAudit
 from app.db.repositories.radar_repo import RadarRepository
-from app.services.auditing.pdf_report import generate_audit_pdf
+from app.services.auditing.pdf_report import AUDIT_REPORTS_DIR, generate_audit_pdf
 
 # Evidence-backed mapping from confirmed audit issue codes -> Opportunity Radar signals.
 # Only confirmed issues award Radar points (respects `outdated_website` 25-pt cap in scoring.py).
@@ -454,8 +454,15 @@ class AuditRepository:
         if company is None:
             return None
 
-        if audit.report_path and Path(audit.report_path).exists():
-            return Path(audit.report_path)
+        allowed_root = (output_dir or AUDIT_REPORTS_DIR).resolve()
+        if audit.report_path:
+            candidate = Path(audit.report_path).resolve()
+            try:
+                candidate.relative_to(allowed_root)
+            except ValueError:
+                candidate = None  # Ignore out-of-directory paths safely.
+            if candidate is not None and candidate.exists():
+                return candidate
 
         audit_dict = {
             "id": audit.id,

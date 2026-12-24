@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import AliasChoices, Field, field_validator
+from pydantic import AliasChoices, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -24,10 +24,12 @@ class Settings(BaseSettings):
         default="KASAZMI TECH Lead Finder & Opportunity Radar",
         description="Human-readable application title.",
     )
-    app_version: str = Field(default="0.9.0", description="Current semantic version.")
+    app_version: str = Field(default="1.0.0", description="Current semantic version.")
     app_env: Literal["development", "testing", "production"] = "development"
     app_host: str = "127.0.0.1"
     app_port: int = Field(default=8000, ge=1, le=65535)
+    log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
+    enable_api_docs: bool = True
 
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     data_mode: Literal["mock", "live"] = "mock"
@@ -95,6 +97,12 @@ class Settings(BaseSettings):
         if not origins:
             raise ValueError("CORS_ORIGINS must include at least one allowed origin.")
         return ",".join(origins)
+
+    @model_validator(mode="after")
+    def validate_production_safety(self) -> "Settings":
+        if self.app_env == "production" and "*" in self.cors_origins_list:
+            raise ValueError("Wildcard CORS_ORIGINS='*' is forbidden when APP_ENV=production.")
+        return self
 
     @property
     def cors_origins_list(self) -> list[str]:

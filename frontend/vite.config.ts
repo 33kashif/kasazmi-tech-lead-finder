@@ -9,4 +9,15 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom'],
+          'leaflet-vendor': ['leaflet'],
+          'icons-vendor': ['lucide-react'],
+        },
+      },
+    },
+  },
 });
