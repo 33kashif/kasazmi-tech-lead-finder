@@ -33,7 +33,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'radar', label: 'Opportunity Radar', phaseLabel: 'MOCK', icon: Radar },
   { key: 'companies', label: 'Companies & OSM', phaseLabel: 'LIVE', icon: Building2 },
   { key: 'audits', label: 'Website Audits', phaseLabel: 'LIVE', icon: SearchCheck },
-  { key: 'hiring', label: 'Hiring Signals', phaseLabel: 'P6', icon: Briefcase },
+  { key: 'hiring', label: 'Public Opportunities', phaseLabel: 'LIVE', icon: Briefcase },
   { key: 'crm', label: 'CRM Pipeline', phaseLabel: 'P8', icon: Database },
   { key: 'drafts', label: 'Email Drafts', phaseLabel: 'P8', icon: Mail },
   { key: 'settings', label: 'Settings & Rules', icon: Settings },

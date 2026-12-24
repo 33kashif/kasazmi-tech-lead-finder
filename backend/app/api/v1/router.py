@@ -6,6 +6,7 @@ from app.api.v1.audits import router as audits_router
 from app.api.v1.companies import router as companies_router
 from app.api.v1.discovery import router as discovery_router
 from app.api.v1.health import router as health_router
+from app.api.v1.opportunities import router as opportunities_router
 from app.api.v1.radar import router as radar_router
 
 api_router = APIRouter()
@@ -14,3 +15,4 @@ api_router.include_router(companies_router)
 api_router.include_router(radar_router)
 api_router.include_router(discovery_router)
 api_router.include_router(audits_router)
+api_router.include_router(opportunities_router)

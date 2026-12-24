@@ -1,4 +1,12 @@
 import type {
+  OpportunitiesMetaResponse,
+  OpportunityQueryParams,
+  PublicOpportunityDetailResponse,
+  PublicOpportunityListResponse,
+  ScanOpportunitiesRequest,
+  ScanOpportunitiesResponse,
+} from '../types/opportunities';
+import type {
   AuditDetailResponse,
   AuditFilterCategory,
   AuditHistoryResponse,
@@ -258,4 +266,53 @@ export function fetchCompanyAuditHistory(
 
 export function getAuditReportPdfUrl(auditId: string): string {
   return `${API_BASE_URL}/audits/${encodeURIComponent(auditId)}/report`;
+}
+
+// --- Phase 6: Public Hiring & Growth Opportunity Discovery ---
+
+export function fetchOpportunitiesMeta(signal?: AbortSignal): Promise<OpportunitiesMetaResponse> {
+  return requestJson<OpportunitiesMetaResponse>('/opportunities/meta', { method: 'GET', signal });
+}
+
+export function scanPublicOpportunities(
+  payload: ScanOpportunitiesRequest,
+): Promise<ScanOpportunitiesResponse> {
+  return requestJson<ScanOpportunitiesResponse>('/opportunities/scan', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchPublicOpportunities(
+  params: OpportunityQueryParams = {},
+  signal?: AbortSignal,
+): Promise<PublicOpportunityListResponse> {
+  const query = new URLSearchParams();
+  if (params.search?.trim()) query.set('search', params.search.trim());
+  if (params.country) query.set('country', params.country);
+  if (params.city) query.set('city', params.city);
+  if (params.industry) query.set('industry', params.industry);
+  if (params.opportunity_type) query.set('opportunity_type', params.opportunity_type);
+  if (params.confidence_level) query.set('confidence_level', params.confidence_level);
+  if (params.priority) query.set('priority', params.priority);
+  if (params.discovered_days) query.set('discovered_days', String(params.discovered_days));
+  if (params.data_type) query.set('data_type', params.data_type);
+  if (params.sort_by) query.set('sort_by', params.sort_by);
+  query.set('limit', '100');
+
+  const qs = query.toString();
+  return requestJson<PublicOpportunityListResponse>(
+    `/opportunities${qs ? `?${qs}` : ''}`,
+    { method: 'GET', signal },
+  );
+}
+
+export function fetchPublicOpportunityDetail(
+  opportunityId: string,
+  signal?: AbortSignal,
+): Promise<PublicOpportunityDetailResponse> {
+  return requestJson<PublicOpportunityDetailResponse>(
+    `/opportunities/${encodeURIComponent(opportunityId)}`,
+    { method: 'GET', signal },
+  );
 }

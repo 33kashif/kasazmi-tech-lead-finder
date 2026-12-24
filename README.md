@@ -2,7 +2,7 @@
 
 A **zero-budget (\$0 mandatory cost)** local web application for discovering business opportunities, auditing public websites, tracking hiring/growth signals, and ranking high-value leads with **Opportunity Radar**.
 
-> **Project Status:** Phase 5 — Automatic Website Auditing complete (SSRF-safe HTTPX, BeautifulSoup, TLS checks, optional Playwright/Lighthouse, PDF reports, and Opportunity Radar sync). No paid API keys or subscriptions are required.
+> **Project Status:** Phase 6 — Public Hiring & Growth Opportunity Discovery complete (free public job JSON APIs + SSRF-safe RSS/Atom feeds, 7-category classifier, expiry checks, and Opportunity Radar integration). No paid APIs or subscriptions required.
 
 ---
 
@@ -180,6 +180,20 @@ Kasazmi-Tech-Lead-Finder/
 
 ---
 
+## Public Hiring & Growth Opportunities (Phase 6)
+
+- **Permitted free public sources (`backend/app/services/opportunities/connectors.py`):**
+  - Remote OK JSON API, Arbeitnow Job Board API, Remotive Software Dev API, Hacker News *Who Is Hiring* (Algolia API), plus any SSRF-validated, `robots.txt`-checked public RSS/Atom feed URL (XML DOCTYPE/ENTITY blocked).
+  - **No LinkedIn scraping, login bypass, paywall bypass, or CAPTCHA circumvention.**
+  - Responses cached in SQLite (`http_cache`, default 6h TTL) and rate-limited (`3s` min interval, `120 req/day`).
+- **7 Classifications (`classifier.py`):** Developer Hiring, Website Development Demand, Software Development Demand, Website Redesign Demand, E-commerce Development Demand, Business Expansion, Technology Modernization.
+- **Anti-inflation & freshness rules:**
+  - Vacancies older than **45 days** (`OPPORTUNITIES_MAX_AGE_DAYS`) are marked **`expired`** and earn **`0` pts**.
+  - Ordinary business expansion news **without** explicit digital-service demand earns **`0` Opportunity Radar points**.
+- **API endpoints:** `GET /api/v1/opportunities/meta`, `POST /api/v1/opportunities/scan`, `GET /api/v1/opportunities`, `GET /api/v1/opportunities/{opportunity_id}`.
+
+---
+
 ## Phased Roadmap
 
 1. **Phase 1 (Complete):** Frontend & FastAPI backend foundation + health check
@@ -187,6 +201,7 @@ Kasazmi-Tech-Lead-Finder/
 3. **Phase 3 (Complete):** Opportunity Radar core using clearly labeled mock test data
 4. **Phase 4 (Complete):** OpenStreetMap / Overpass business discovery (cached, ODbL attributed, Leaflet map)
 5. **Phase 5 (Complete):** Automatic website auditing (SSRF-safe HTTPX, BeautifulSoup, optional Playwright/Lighthouse, PDF reports)
+6. **Phase 6 (Complete):** Public hiring & growth opportunity discovery (free job APIs, SSRF-safe RSS, 7 categories)
 5. **Phase 5:** Website auditing (SSRF-safe HTTPX, Playwright, Lighthouse, optional free PSI)
 6. **Phase 6:** Public developer hiring & announcement discovery
 7. **Phase 7:** Public business contact intelligence

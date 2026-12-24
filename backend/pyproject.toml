@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kasazmi-lead-finder-backend"
-version = "0.5.0"
+version = "0.6.0"
 description = "Zero-budget FastAPI backend for KASAZMI TECH AI Lead Finder & Opportunity Radar"
 requires-python = ">=3.11"
 dependencies = [

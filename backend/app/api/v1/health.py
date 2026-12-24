@@ -38,14 +38,14 @@ ROADMAP_PHASES: list[PhaseSummary] = [
     PhaseSummary(
         number=5,
         title="Website Auditing",
-        status="in_progress",
+        status="complete",
         summary="SSRF-safe HTTPX, BeautifulSoup, optional Playwright/Lighthouse, and PDF reports.",
     ),
     PhaseSummary(
         number=6,
         title="Developer Opportunity Discovery",
-        status="planned",
-        summary="Public job RSS/JSON feeds, company announcements, and free public registries.",
+        status="in_progress",
+        summary="Public job JSON/RSS feeds, deterministic 7-category classifier, and Radar sync.",
     ),
     PhaseSummary(
         number=7,
@@ -96,7 +96,7 @@ def get_health(settings: Settings = Depends(get_settings)) -> HealthResponse:
         version=settings.app_version,
         environment=settings.app_env,
         data_mode=settings.data_mode,
-        phase=5,
+        phase=6,
         budget_mode="zero-budget",
         database_status=db_status,
         ai_engine=ai_engine,
@@ -109,4 +109,4 @@ def get_health(settings: Settings = Depends(get_settings)) -> HealthResponse:
 @router.get("/roadmap", response_model=RoadmapResponse, summary="Get project phase status")
 def get_roadmap() -> RoadmapResponse:
     """Expose the 10-phase zero-budget development roadmap for the UI."""
-    return RoadmapResponse(current_phase=5, zero_budget=True, phases=ROADMAP_PHASES)
+    return RoadmapResponse(current_phase=6, zero_budget=True, phases=ROADMAP_PHASES)

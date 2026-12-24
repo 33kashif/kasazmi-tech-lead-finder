@@ -6,19 +6,14 @@ import { StatusBadge } from './components/ui/StatusBadge';
 import { fetchHealth, fetchRoadmap } from './lib/api';
 import { AuditsPage } from './pages/AuditsPage';
 import { DiscoveryPage } from './pages/DiscoveryPage';
+import { OpportunitiesPage } from './pages/OpportunitiesPage';
 import { OpportunityRadarPage } from './pages/OpportunityRadarPage';
 import type { HealthResponse, PhaseSummary } from './types/system';
 
 const PLANNED_VIEW_INFO: Record<
-  Exclude<NavKey, 'overview' | 'radar' | 'companies' | 'audits' | 'settings'>,
+  Exclude<NavKey, 'overview' | 'radar' | 'companies' | 'audits' | 'hiring' | 'settings'>,
   { phase: string; title: string; description: string }
 > = {
-  hiring: {
-    phase: 'Phase 6',
-    title: 'Public Developer Hiring & Growth Signals',
-    description:
-      'Will monitor free public job RSS/JSON feeds, accessible company announcements, and free public registries with original source URLs saved.',
-  },
   crm: {
     phase: 'Phase 8',
     title: 'Local CRM Pipeline',
@@ -76,15 +71,17 @@ export default function App() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge tone="emerald">
-                {health ? `Phase ${health.phase} · Active` : 'Phase 5 · Website Auditing'}
+                {health ? `Phase ${health.phase} · Active` : 'Phase 6 · Public Opportunities'}
               </StatusBadge>
               <StatusBadge tone="sky">$0 Zero-Budget Mode</StatusBadge>
-              <StatusBadge tone={activeNav === 'companies' || activeNav === 'audits' ? 'emerald' : 'amber'}>
+              <StatusBadge tone={activeNav === 'companies' || activeNav === 'audits' || activeNav === 'hiring' ? 'emerald' : 'amber'}>
                 {activeNav === 'companies'
                   ? 'REAL · OSM (ODbL)'
                   : activeNav === 'audits'
                     ? 'SSRF-Safe Auditor'
-                    : 'REAL & MOCK Separated'}
+                    : activeNav === 'hiring'
+                      ? 'Public Feeds Only'
+                      : 'REAL & MOCK Separated'}
               </StatusBadge>
             </div>
             <h1 className="mt-2.5 text-2xl font-bold tracking-tight text-white sm:text-3xl">
@@ -94,7 +91,9 @@ export default function App() {
                   ? 'Live Business Discovery (OpenStreetMap)'
                   : activeNav === 'audits'
                     ? 'Automatic Website Auditing'
-                    : 'AI Lead Finder & Opportunity Radar'}
+                    : activeNav === 'hiring'
+                      ? 'Public Hiring & Growth Opportunities'
+                      : 'AI Lead Finder & Opportunity Radar'}
             </h1>
             <p className="mt-1 text-sm text-slate-400">
               {activeNav === 'radar'
@@ -103,7 +102,9 @@ export default function App() {
                   ? 'Discover public businesses in Dubai, UAE and beyond via free Overpass API with caching, map view, and ODbL attribution.'
                   : activeNav === 'audits'
                     ? 'Evidence-backed SEO, mobile, security, availability, and PDF reports synced with Opportunity Radar.'
-                    : 'Separate React + TypeScript + Tailwind frontend communicating with Python FastAPI locally.'}
+                    : activeNav === 'hiring'
+                      ? 'Free public job boards and permitted RSS feeds classified across 7 digital-demand categories.'
+                      : 'Separate React + TypeScript + Tailwind frontend communicating with Python FastAPI locally.'}
             </p>
           </div>
         </header>
@@ -114,6 +115,8 @@ export default function App() {
           <DiscoveryPage />
         ) : activeNav === 'audits' ? (
           <AuditsPage />
+        ) : activeNav === 'hiring' ? (
+          <OpportunitiesPage />
         ) : activeNav === 'overview' ? (
           <div className="space-y-6">
             <BackendStatusCard
