@@ -2,7 +2,7 @@
 
 A **zero-budget (\$0 mandatory cost)** local web application for discovering business opportunities, auditing public websites, tracking hiring/growth signals, and ranking high-value leads with **Opportunity Radar**.
 
-> **Project Status:** Phase 4 — Live Business Discovery (OpenStreetMap / Overpass API) complete for Dubai, UAE and beyond. No paid API keys, subscriptions, or cloud hosting are required.
+> **Project Status:** Phase 5 — Automatic Website Auditing complete (SSRF-safe HTTPX, BeautifulSoup, TLS checks, optional Playwright/Lighthouse, PDF reports, and Opportunity Radar sync). No paid API keys or subscriptions are required.
 
 ---
 
@@ -159,12 +159,34 @@ Kasazmi-Tech-Lead-Finder/
 
 ---
 
+## Automatic Website Auditing (Phase 5)
+
+- **Safety-first public auditing (`backend/app/core/ssrf_guard.py`):**
+  - Allows only `http://` and `https://` URLs on ports `80`/`443` (blocks credentials in URLs, `localhost`, `.local`/`.internal`, private/loopback/link-local/reserved IPs, and DNS rebinding).
+  - Manually validates **every redirect hop** and blocks executable/binary downloads.
+  - Respects `robots.txt` and enforces strict request timeouts & body-size caps.
+- **Modular auditing engine (`backend/app/services/auditing/`):**
+  - **Availability & TLS:** HTTP status, redirect chain, response time, HTTPS & SSL certificate validity/expiry (`tls_checker.py`).
+  - **HTML / SEO / Mobile / Accessibility / Tech:** BeautifulSoup analysis for `<title>`, meta description, headings, `alt` attributes, canonical, robots/noindex, `sitemap.xml`, viewport, fixed-width layout clues, mixed HTTP/HTTPS content, basic form labels, and shallow broken internal link checks (`html_analyzer.py`).
+  - **Optional Browser & Lighthouse (`optional_runners.py`):** Auto-detects Playwright (off by default via `AUDIT_ENABLE_PLAYWRIGHT=false`) and local Lighthouse CLI (`AUDIT_ENABLE_LIGHTHOUSE=true`). Missing Lighthouse measurements remain **`N/A` (`NULL`)** — never treated as zero!
+- **Corporate PDF Reports:** Generated locally with free pure-Python `fpdf2` and saved to `backend/data/audit_reports/audit_report_<audit_id>.pdf` *(gitignored)*.
+- **Audit API endpoints:**
+  - `POST /api/v1/audits` — queue background audit (`202`, `400` unsafe URL, `409` duplicate active audit)
+  - `GET /api/v1/audits` — list & filter (`healthy`, `needs_improvement`, `critical`, `not_completed`)
+  - `GET /api/v1/audits/{audit_id}/status` — check background audit progress
+  - `GET /api/v1/audits/{audit_id}` — full evidence, check coverage & Opportunity Radar impact
+  - `GET /api/v1/audits/company/{company_id}/history` — historical audits (never overwritten)
+  - `GET /api/v1/audits/{audit_id}/report` — download corporate PDF audit report
+
+---
+
 ## Phased Roadmap
 
 1. **Phase 1 (Complete):** Frontend & FastAPI backend foundation + health check
 2. **Phase 2 (Complete):** SQLite database (modular SQLAlchemy 2.0 + Alembic, PostgreSQL/Supabase-ready)
 3. **Phase 3 (Complete):** Opportunity Radar core using clearly labeled mock test data
 4. **Phase 4 (Complete):** OpenStreetMap / Overpass business discovery (cached, ODbL attributed, Leaflet map)
+5. **Phase 5 (Complete):** Automatic website auditing (SSRF-safe HTTPX, BeautifulSoup, optional Playwright/Lighthouse, PDF reports)
 5. **Phase 5:** Website auditing (SSRF-safe HTTPX, Playwright, Lighthouse, optional free PSI)
 6. **Phase 6:** Public developer hiring & announcement discovery
 7. **Phase 7:** Public business contact intelligence

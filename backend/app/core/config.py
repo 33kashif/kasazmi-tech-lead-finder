@@ -24,7 +24,7 @@ class Settings(BaseSettings):
         default="KASAZMI TECH Lead Finder & Opportunity Radar",
         description="Human-readable application title.",
     )
-    app_version: str = Field(default="0.4.0", description="Current semantic version.")
+    app_version: str = Field(default="0.5.0", description="Current semantic version.")
     app_env: Literal["development", "testing", "production"] = "development"
     app_host: str = "127.0.0.1"
     app_port: int = Field(default=8000, ge=1, le=65535)
@@ -47,6 +47,17 @@ class Settings(BaseSettings):
     overpass_min_interval_seconds: float = Field(default=5.0, ge=0.0, le=120.0)
     overpass_cache_ttl_hours: int = Field(default=168, ge=1, le=720)
     overpass_daily_max_requests: int = Field(default=60, ge=1, le=500)
+
+    # Phase 5: SSRF-safe website auditing settings (zero paid APIs).
+    audit_user_agent: str = (
+        "KASAZMI-TECH-Website-Auditor/0.5 (+local research tool; respects robots.txt)"
+    )
+    audit_timeout_seconds: float = Field(default=12.0, ge=3.0, le=30.0)
+    audit_max_response_bytes: int = Field(default=2_000_000, ge=50_000, le=10_000_000)
+    audit_max_redirects: int = Field(default=5, ge=0, le=10)
+    audit_max_internal_links: int = Field(default=8, ge=0, le=20)
+    audit_enable_playwright: bool = False
+    audit_enable_lighthouse: bool = True
 
     @field_validator("cors_origins")
     @classmethod

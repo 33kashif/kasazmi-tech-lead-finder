@@ -1,4 +1,12 @@
 import type {
+  AuditDetailResponse,
+  AuditFilterCategory,
+  AuditHistoryResponse,
+  AuditListResponse,
+  AuditStatusResponse,
+  CompanyPickerItem,
+} from '../types/audit';
+import type {
   ContactFilter,
   DataFilter,
   DiscoverRequest,
@@ -176,4 +184,78 @@ export function saveBusinessesToCrm(companyIds: string[]): Promise<SaveToCrmResp
     method: 'POST',
     body: JSON.stringify({ company_ids: companyIds }),
   });
+}
+
+// --- Phase 5: Website Auditing ---
+
+export async function fetchCompaniesForAudit(
+  search?: string,
+  signal?: AbortSignal,
+): Promise<CompanyPickerItem[]> {
+  const query = new URLSearchParams({ limit: '100' });
+  if (search?.trim()) query.set('search', search.trim());
+  const res = await requestJson<{ items: CompanyPickerItem[] }>(
+    `/companies?${query.toString()}`,
+    { method: 'GET', signal },
+  );
+  return res.items;
+}
+
+export function startWebsiteAudit(
+  companyId: string,
+  websiteUrl?: string,
+): Promise<AuditStatusResponse> {
+  return requestJson<AuditStatusResponse>('/audits', {
+    method: 'POST',
+    body: JSON.stringify({ company_id: companyId, website_url: websiteUrl || null }),
+  });
+}
+
+export function fetchAudits(
+  params: { filter?: AuditFilterCategory; search?: string; data_type?: DataFilter } = {},
+  signal?: AbortSignal,
+): Promise<AuditListResponse> {
+  const query = new URLSearchParams();
+  if (params.filter && params.filter !== 'all') query.set('filter', params.filter);
+  if (params.search?.trim()) query.set('search', params.search.trim());
+  if (params.data_type) query.set('data_type', params.data_type);
+  const qs = query.toString();
+  return requestJson<AuditListResponse>(`/audits${qs ? `?${qs}` : ''}`, {
+    method: 'GET',
+    signal,
+  });
+}
+
+export function fetchAuditStatus(
+  auditId: string,
+  signal?: AbortSignal,
+): Promise<AuditStatusResponse> {
+  return requestJson<AuditStatusResponse>(`/audits/${encodeURIComponent(auditId)}/status`, {
+    method: 'GET',
+    signal,
+  });
+}
+
+export function fetchAuditDetail(
+  auditId: string,
+  signal?: AbortSignal,
+): Promise<AuditDetailResponse> {
+  return requestJson<AuditDetailResponse>(`/audits/${encodeURIComponent(auditId)}`, {
+    method: 'GET',
+    signal,
+  });
+}
+
+export function fetchCompanyAuditHistory(
+  companyId: string,
+  signal?: AbortSignal,
+): Promise<AuditHistoryResponse> {
+  return requestJson<AuditHistoryResponse>(
+    `/audits/company/${encodeURIComponent(companyId)}/history`,
+    { method: 'GET', signal },
+  );
+}
+
+export function getAuditReportPdfUrl(auditId: string): string {
+  return `${API_BASE_URL}/audits/${encodeURIComponent(auditId)}/report`;
 }

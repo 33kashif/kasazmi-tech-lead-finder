@@ -22,7 +22,7 @@ def test_health_endpoint_reports_zero_budget_status() -> None:
     assert response.status_code == 200
     body = response.json()
     assert body["status"] == "ok"
-    assert body["phase"] == 4
+    assert body["phase"] == 5
     assert body["budget_mode"] == "zero-budget"
     assert body["data_mode"] in {"mock", "live"}
     assert body["ollama_enabled"] is False
@@ -35,12 +35,13 @@ def test_roadmap_endpoint_contains_ten_phases() -> None:
     response = client.get("/api/v1/roadmap")
     assert response.status_code == 200
     body = response.json()
-    assert body["current_phase"] == 4
+    assert body["current_phase"] == 5
     assert body["zero_budget"] is True
     assert len(body["phases"]) == 10
     assert body["phases"][0]["status"] == "complete"
     assert body["phases"][1]["status"] == "complete"
     assert body["phases"][2]["status"] == "complete"
+    assert body["phases"][3]["status"] == "complete"
     assert body["phases"][2]["title"] == "Opportunity Radar (Test Data)"
 
 
