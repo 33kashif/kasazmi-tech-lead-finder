@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging
+from app.db.session import dispose_engine, get_engine
 from app.schemas.health import RootResponse
 
 logger = logging.getLogger(__name__)
@@ -21,14 +22,17 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     """Startup and shutdown hooks."""
     settings = get_settings()
     configure_logging("INFO")
+    get_engine()
     logger.info(
-        "Starting %s v%s (env=%s, data_mode=%s, zero-budget)",
+        "Starting %s v%s (env=%s, db=%s, data_mode=%s, zero-budget)",
         settings.app_name,
         settings.app_version,
         settings.app_env,
+        settings.database_engine_label,
         settings.data_mode,
     )
     yield
+    dispose_engine()
     logger.info("Shutting down %s", settings.app_name)
 
 

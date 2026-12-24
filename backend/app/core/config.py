@@ -1,17 +1,20 @@
 """Environment-driven application settings using Pydantic Settings."""
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
     """Validated backend configuration loaded from environment or backend/.env."""
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=str(BACKEND_DIR / ".env"),
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=False,
@@ -21,7 +24,7 @@ class Settings(BaseSettings):
         default="KASAZMI TECH Lead Finder & Opportunity Radar",
         description="Human-readable application title.",
     )
-    app_version: str = Field(default="0.1.0", description="Current semantic version.")
+    app_version: str = Field(default="0.2.0", description="Current semantic version.")
     app_env: Literal["development", "testing", "production"] = "development"
     app_host: str = "127.0.0.1"
     app_port: int = Field(default=8000, ge=1, le=65535)
@@ -29,6 +32,7 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     data_mode: Literal["mock", "live"] = "mock"
     database_url: str = "sqlite:///./data/kasazmi.db"
+    sql_echo: bool = False
 
     ollama_enabled: bool = False
     ollama_base_url: str = "http://127.0.0.1:11434"
@@ -48,11 +52,24 @@ class Settings(BaseSettings):
         return [item.strip() for item in self.cors_origins.split(",") if item.strip()]
 
     @property
+    def resolved_database_url(self) -> str:
+        """Resolve relative SQLite file paths against backend/ so CWD never splits DB files."""
+        prefix = "sqlite:///"
+        if self.database_url.startswith(prefix):
+            raw_path = self.database_url[len(prefix) :]
+            if raw_path and raw_path != ":memory:":
+                path_obj = Path(raw_path)
+                if not path_obj.is_absolute():
+                    resolved = (BACKEND_DIR / path_obj).resolve()
+                    return f"{prefix}{resolved.as_posix()}"
+        return self.database_url
+
+    @property
     def database_engine_label(self) -> str:
         """Safe database backend name without exposing credentials or file paths."""
         scheme = self.database_url.split(":", maxsplit=1)[0].lower()
         if "sqlite" in scheme:
-            return "sqlite (planned: Phase 2)"
+            return "sqlite"
         if "postgres" in scheme:
             return "postgresql"
         return scheme or "unconfigured"

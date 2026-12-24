@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "kasazmi-lead-finder-backend"
-version = "0.1.0"
+version = "0.2.0"
 description = "Zero-budget FastAPI backend for KASAZMI TECH AI Lead Finder & Opportunity Radar"
 requires-python = ">=3.11"
 dependencies = [
@@ -12,6 +12,8 @@ dependencies = [
     "uvicorn[standard]>=0.30.0",
     "pydantic>=2.7.0",
     "pydantic-settings>=2.3.0",
+    "sqlalchemy>=2.0.35",
+    "alembic>=1.13.3",
 ]
 
 [project.optional-dependencies]

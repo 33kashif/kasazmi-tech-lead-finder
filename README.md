@@ -2,7 +2,7 @@
 
 A **zero-budget (\$0 mandatory cost)** local web application for discovering business opportunities, auditing public websites, tracking hiring/growth signals, and ranking high-value leads with **Opportunity Radar**.
 
-> **Project Status:** Phase 1 — Foundation (React + TypeScript + Vite + Tailwind CSS frontend and Python FastAPI backend).  
+> **Project Status:** Phase 2 — SQLite Database complete (modular SQLAlchemy 2.0 + Alembic schema ready for future PostgreSQL / Supabase migration).  
 > No paid API keys, subscriptions, or cloud hosting are required.
 
 ---
@@ -31,7 +31,13 @@ python -m venv .venv
 # .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 
 python -m pip install -e ".[dev]"
+# If Windows Smart App Control blocks SQLAlchemy's compiled Cython binary (_result_cy),
+# install SQLAlchemy in official pure-Python mode instead:
+# $env:DISABLE_SQLALCHEMY_CEXT="1"; .\.venv\Scripts\python.exe -m pip install --force-reinstall --no-cache-dir --no-binary sqlalchemy "sqlalchemy>=2.0.35,<2.2"
+
 Copy-Item .env.example .env
+# Initialize local SQLite database (backend/data/kasazmi.db) via Alembic
+python -m app.db.init_db
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
@@ -83,10 +89,28 @@ Kasazmi-Tech-Lead-Finder/
 
 ---
 
+## Database & Migrations (Phase 2)
+
+- **Local database file:** `backend/data/kasazmi.db` *(excluded from Git by `.gitignore`)*
+- **Tables:** `companies`, `company_sources`, `website_audits`, `opportunity_signals`, `opportunity_scores`, `outreach_drafts`, `scan_jobs`, `audit_logs`
+- **Apply migrations:**
+  ```powershell
+  cd backend
+  .\.venv\Scripts\python.exe -m app.db.init_db
+  ```
+- **Company CRUD endpoints:**
+  - `POST /api/v1/companies` — create a company (returns `201`, or `409` on duplicate)
+  - `GET /api/v1/companies` — list/filter/paginate companies
+  - `GET /api/v1/companies/{id}` — retrieve company details + linked record counts
+  - `PATCH /api/v1/companies/{id}` — partially update a company
+- **Future PostgreSQL / Supabase upgrade:** Set `DATABASE_URL` in `backend/.env` and run Alembic migrations — no frontend or repository code changes needed.
+
+---
+
 ## Phased Roadmap
 
 1. **Phase 1 (Complete):** Frontend & FastAPI backend foundation + health check
-2. **Phase 2:** SQLite database (modular, PostgreSQL/Supabase-ready)
+2. **Phase 2 (Complete):** SQLite database (modular SQLAlchemy 2.0 + Alembic, PostgreSQL/Supabase-ready)
 3. **Phase 3:** Opportunity Radar core using clearly labeled mock test data
 4. **Phase 4:** OpenStreetMap / Overpass business discovery (cached, ODbL attributed)
 5. **Phase 5:** Website auditing (SSRF-safe HTTPX, Playwright, Lighthouse, optional free PSI)

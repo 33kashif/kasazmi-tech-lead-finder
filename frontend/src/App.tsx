@@ -87,7 +87,9 @@ export default function App() {
         <header className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-slate-800/80 pb-5">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <StatusBadge tone="emerald">Phase 1 · Foundation</StatusBadge>
+              <StatusBadge tone="emerald">
+                {health ? `Phase ${health.phase} · Active` : 'Phase 2 · SQLite Database'}
+              </StatusBadge>
               <StatusBadge tone="sky">$0 Zero-Budget Mode</StatusBadge>
               <StatusBadge tone="amber">No Mock Leads Seeded Yet</StatusBadge>
             </div>
@@ -123,12 +125,12 @@ export default function App() {
 
               <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
                 <p className="text-xs font-medium uppercase tracking-wider text-sky-300">
-                  Database Plan
+                  Database Layer
                 </p>
                 <h3 className="mt-2 text-lg font-semibold text-white">SQLite (Upgrade-Ready)</h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-slate-400">
-                  Zero-cost local SQLite arrives in Phase 2 via modular SQLAlchemy 2.0 so PostgreSQL
-                  or Supabase can plug in later.
+                  Local SQLite is active via modular SQLAlchemy 2.0 + Alembic migrations so
+                  PostgreSQL or Supabase can plug in later.
                 </p>
               </div>
 
