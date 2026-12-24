@@ -1,4 +1,13 @@
 import type {
+  AiAssistantResponse,
+  AiHistoryItem,
+  AiInsightResponse,
+  AiInteractionType,
+  AiOutreachResponse,
+  AiTone,
+  OllamaStatusResponse,
+} from '../types/ai';
+import type {
   ApprovalStatus,
   CrmDashboardResponse,
   CrmLead,
@@ -682,4 +691,84 @@ export function markOutreachDraftSent(
 
 export function getDraftExportUrl(draftId: string, format: 'txt' | 'eml'): string {
   return `${API_BASE_URL}/crm/drafts/${encodeURIComponent(draftId)}/export?format=${format}`;
+}
+
+// --- Phase 9: Optional Local AI (Ollama + Deterministic Fallback) ---
+
+export function fetchAiStatus(
+  model?: string,
+  signal?: AbortSignal,
+): Promise<OllamaStatusResponse> {
+  const qs = model ? `?model=${encodeURIComponent(model)}` : '';
+  return requestJson<OllamaStatusResponse>(`/ai/status${qs}`, { method: 'GET', signal });
+}
+
+export function runAiCompanyAnalysis(payload: {
+  company_id: string;
+  model?: string;
+  use_ollama?: boolean;
+}): Promise<AiInsightResponse> {
+  return requestJson<AiInsightResponse>('/ai/analyze-company', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function runAiExplainOpportunity(payload: {
+  company_id: string;
+  model?: string;
+  use_ollama?: boolean;
+}): Promise<AiInsightResponse> {
+  return requestJson<AiInsightResponse>('/ai/explain-opportunity', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function runAiGenerateOutreach(payload: {
+  company_id: string;
+  template_key: DraftTemplateKey;
+  tone: AiTone;
+  custom_note?: string;
+  model?: string;
+  use_ollama?: boolean;
+  save_to_lead_id?: string;
+}): Promise<AiOutreachResponse> {
+  return requestJson<AiOutreachResponse>('/ai/generate-outreach', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function askAiAssistant(payload: {
+  question: string;
+  company_id?: string | null;
+  data_type?: 'all' | 'real' | 'mock';
+  model?: string;
+  use_ollama?: boolean;
+}): Promise<AiAssistantResponse> {
+  return requestJson<AiAssistantResponse>('/ai/assistant', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchAiHistory(
+  params: { company_id?: string; interaction_type?: AiInteractionType; limit?: number } = {},
+  signal?: AbortSignal,
+): Promise<AiHistoryItem[]> {
+  const query = new URLSearchParams();
+  if (params.company_id) query.set('company_id', params.company_id);
+  if (params.interaction_type) query.set('interaction_type', params.interaction_type);
+  query.set('limit', String(params.limit ?? 30));
+  return requestJson<AiHistoryItem[]>(`/ai/history?${query.toString()}`, {
+    method: 'GET',
+    signal,
+  });
+}
+
+export function deleteAiHistoryItem(interactionId: string): Promise<{ message: string }> {
+  return requestJson<{ message: string }>(`/ai/history/${encodeURIComponent(interactionId)}`, {
+    method: 'DELETE',
+  });
 }

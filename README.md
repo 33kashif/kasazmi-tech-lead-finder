@@ -2,7 +2,7 @@
 
 A **zero-budget (\$0 mandatory cost)** local web application for discovering business opportunities, auditing public websites, tracking hiring/growth signals, and ranking high-value leads with **Opportunity Radar**.
 
-> **Project Status:** Phase 8 — CRM & Smart Outreach Management complete (10-stage drag-and-drop Kanban pipeline, live SQLite dashboard charts, follow-up tasks, communication timeline, zero-cost evidence-grounded email generator across 8 templates with `.txt`/`.eml` export, consent/manual-send guardrails, and Phase 9 Ollama hook). No paid APIs or subscriptions required.
+> **Project Status:** Phase 9 — Optional Local AI Integration with Ollama complete (loopback-only async Ollama client, company analysis, Opportunity Radar explanations, tone-aware outreach drafting, database-grounded AI research assistant chat, response history, and full deterministic fallback when Ollama is offline). No paid APIs or subscriptions required.
 
 ---
 
@@ -229,6 +229,35 @@ Kasazmi-Tech-Lead-Finder/
 
 ---
 
+## Optional Local AI with Ollama (Phase 9)
+
+- **100% optional & local-only:** Everything in Phases 1–8 works completely even if Ollama is **not installed or not running**. When Ollama is offline or a model is missing, all features automatically fall back to deterministic rule/template generators.
+- **Privacy & security:** `OLLAMA_BASE_URL` is strictly restricted to loopback hosts (`127.0.0.1`, `localhost`, `::1`) so lead data never leaves your computer. Zero API keys are needed, AI never modifies Phase 3 Opportunity Radar scores, AI output never triggers DB mutations or commands, and prompts/responses are length-bounded with timeouts.
+- **AI API endpoints (`/api/v1/ai/*`):** `GET /status`, `GET /models`, `POST /analyze-company`, `POST /explain-opportunity`, `POST /generate-outreach` (`formal`/`friendly`/`persuasive` tones), `POST /assistant`, `GET /history`, `DELETE /history/{id}`.
+- **Database table:** `ai_interactions` (stores read-only AI & fallback response history without altering scores or facts).
+
+### Windows Setup Guide (Optional)
+
+1. **Install Ollama:** Download the official free Windows installer from `https://ollama.com/download` and run it.
+2. **Pull a lightweight local model** (choose based on available RAM):
+   - **8 GB RAM laptops (CPU-friendly, ~2 GB download):** `ollama pull llama3.2:3b` *(or `ollama pull qwen2.5:3b`)*
+   - **16+ GB RAM / dedicated GPU (~4.7 GB download):** `ollama pull llama3.1:8b` *(or `ollama pull qwen2.5:7b`)*
+   - **Very low RAM (~1.3 GB):** `ollama pull llama3.2:1b`
+3. **Start Ollama:** Ollama usually runs automatically in the Windows system tray; or start manually in PowerShell with `ollama serve`.
+4. **Configure backend (`backend/.env`):**
+   ```env
+   OLLAMA_ENABLED=true
+   OLLAMA_BASE_URL=http://127.0.0.1:11434
+   OLLAMA_MODEL=llama3.2:3b
+   OLLAMA_TIMEOUT=60
+   ```
+5. **Select a model & test connectivity:**
+   - Restart FastAPI if you edited `backend/.env`.
+   - Open `http://127.0.0.1:8000/api/v1/ai/status` or open **AI Assistant** in the sidebar and click **Check Status**.
+   - Pick any installed model from the dropdown. *(Large models are never pulled or loaded automatically by this app.)*
+
+---
+
 ## Phased Roadmap
 
 1. **Phase 1 (Complete):** Frontend & FastAPI backend foundation + health check
@@ -239,7 +268,7 @@ Kasazmi-Tech-Lead-Finder/
 6. **Phase 6 (Complete):** Public hiring & growth opportunity discovery (free job APIs, SSRF-safe RSS, 7 categories)
 7. **Phase 7 (Complete):** Public business contact intelligence (provenance, verification history, zero email guessing, CRM prep)
 8. **Phase 8 (Complete):** Local CRM & smart outreach drafts (10-stage Kanban, charts, follow-ups, `.txt`/`.eml`, no auto-send)
-9. **Phase 9:** Optional local Ollama AI enhancer
+9. **Phase 9 (Complete):** Optional local Ollama AI (company analysis, Radar explanations, outreach tones, assistant chat, fallback)
 10. **Phase 10:** Full QA testing & optional compliant deployment
 
 ---

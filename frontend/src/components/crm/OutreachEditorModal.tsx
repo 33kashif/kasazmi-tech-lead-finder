@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  Bot,
   CheckCircle2,
   Copy,
   Download,
@@ -12,14 +13,17 @@ import {
   X,
 } from 'lucide-react';
 import {
+  fetchAiStatus,
   fetchCrmLeadDetail,
   fetchOutreachTemplates,
   generateOutreachDraft,
   getDraftExportUrl,
   markOutreachDraftSent,
+  runAiGenerateOutreach,
   saveOutreachDraft,
   updateOutreachDraft,
 } from '../../lib/api';
+import type { AiTone, OllamaStatusResponse } from '../../types/ai';
 import type {
   CrmLeadDetail,
   DraftTemplateKey,
@@ -37,6 +41,9 @@ interface OutreachEditorModalProps {
 export function OutreachEditorModal({ leadId, onClose, onChanged }: OutreachEditorModalProps) {
   const [lead, setLead] = useState<CrmLeadDetail | null>(null);
   const [catalog, setCatalog] = useState<TemplatesCatalogResponse | null>(null);
+  const [aiStatus, setAiStatus] = useState<OllamaStatusResponse | null>(null);
+  const [selectedModel, setSelectedModel] = useState<string>('');
+  const [tone, setTone] = useState<AiTone>('formal');
   const [templateKey, setTemplateKey] = useState<DraftTemplateKey>('website_development');
   const [customNote, setCustomNote] = useState('');
   const [activeDraftId, setActiveDraftId] = useState<string | null>(null);
@@ -60,12 +67,17 @@ export function OutreachEditorModal({ leadId, onClose, onChanged }: OutreachEdit
     setLoading(true);
     setError(null);
     try {
-      const [detail, tplCatalog] = await Promise.all([
+      const [detail, tplCatalog, ollamaSt] = await Promise.all([
         fetchCrmLeadDetail(leadId),
         fetchOutreachTemplates(),
+        fetchAiStatus().catch(() => null),
       ]);
       setLead(detail);
       setCatalog(tplCatalog);
+      if (ollamaSt) {
+        setAiStatus(ollamaSt);
+        setSelectedModel((prev) => prev || ollamaSt.selected_model);
+      }
       setRecipient((prev) => prev || detail.business_email || '');
       if (detail.drafts.length > 0 && !activeDraftId) {
         const latest = detail.drafts[0];
@@ -123,6 +135,40 @@ export function OutreachEditorModal({ leadId, onClose, onChanged }: OutreachEdit
       );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Draft generation failed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleGenerateWithAi = async () => {
+    if (!lead) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await runAiGenerateOutreach({
+        company_id: lead.company_id,
+        template_key: templateKey,
+        tone,
+        custom_note: customNote.trim() || undefined,
+        model: selectedModel || undefined,
+        use_ollama: true,
+      });
+      setActiveDraftId(null);
+      setSubject(res.subject);
+      setBody(res.body);
+      const rawFacts = Array.isArray(res.personalization_facts.facts_used)
+        ? res.personalization_facts.facts_used
+        : [];
+      setFactsUsed(rawFacts.map(String));
+      setWarnings(res.warnings);
+      setNotice(
+        res.is_fallback
+          ? `Ollama offline/unavailable — generated ${tone} draft with deterministic template fallback.`
+          : `Generated ${tone} draft locally using Ollama (${res.model_name}). Review carefully before saving.`,
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Local AI draft generation failed.');
     } finally {
       setBusy(false);
     }
@@ -241,7 +287,11 @@ export function OutreachEditorModal({ leadId, onClose, onChanged }: OutreachEdit
                 Outreach Draft Editor {lead ? `— ${lead.company_name}` : ''}
               </h2>
               {lead?.is_mock ? <StatusBadge tone="amber">MOCK</StatusBadge> : null}
-              <StatusBadge tone="sky">Ollama AI: Phase 9 Hook Ready</StatusBadge>
+              <StatusBadge tone={aiStatus?.ollama_running && aiStatus?.model_available ? 'emerald' : 'sky'}>
+                {aiStatus?.ollama_running && aiStatus?.model_available
+                  ? `Ollama Ready: ${aiStatus.selected_model}`
+                  : 'Local AI Optional (Fallback Ready)'}
+              </StatusBadge>
             </div>
             <p className="mt-0.5 text-xs text-slate-400">
               {catalog?.safety_notice || 'Local drafts only. Emails are never sent automatically.'}
@@ -288,16 +338,38 @@ export function OutreachEditorModal({ leadId, onClose, onChanged }: OutreachEdit
                   className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
                 />
               </label>
-              <button
-                type="button"
-                disabled={busy || loading}
-                onClick={() => void handleGenerate()}
-                className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
-              >
-                <Sparkles className="h-3.5 w-3.5" /> Generate Draft
-              </button>
+              <label className="mt-2.5 block text-xs text-slate-400">
+                Tone (for Local AI &amp; Fallback)
+                <select
+                  value={tone}
+                  onChange={(e) => setTone(e.target.value as AiTone)}
+                  className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-xs text-white"
+                >
+                  <option value="formal">Formal</option>
+                  <option value="friendly">Friendly</option>
+                  <option value="persuasive">Persuasive (no hype)</option>
+                </select>
+              </label>
+              <div className="mt-3 space-y-2">
+                <button
+                  type="button"
+                  disabled={busy || loading}
+                  onClick={() => void handleGenerate()}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-emerald-500 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+                >
+                  <Sparkles className="h-3.5 w-3.5" /> Generate Template Draft
+                </button>
+                <button
+                  type="button"
+                  disabled={busy || loading}
+                  onClick={() => void handleGenerateWithAi()}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-200 hover:bg-sky-500/25 disabled:opacity-50"
+                >
+                  <Bot className="h-3.5 w-3.5" /> Generate with Local AI
+                </button>
+              </div>
               <p className="mt-2 text-[11px] text-slate-500">
-                {catalog?.ollama_notice || 'Works 100% locally without any API key.'}
+                Uses local Ollama if running; automatically falls back to deterministic templates otherwise.
               </p>
             </section>
 

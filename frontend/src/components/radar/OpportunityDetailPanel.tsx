@@ -1,5 +1,7 @@
+import { useState } from 'react';
 import {
   AlertTriangle,
+  Bot,
   Building2,
   Calendar,
   ExternalLink,
@@ -12,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import type { RadarOpportunityDetailResponse } from '../../types/radar';
+import { AiInsightModal } from '../ai/AiInsightModal';
 import { StatusBadge } from '../ui/StatusBadge';
 import { ScoreRing } from './ScoreRing';
 
@@ -42,6 +45,7 @@ export function OpportunityDetailPanel({
   error,
   onClose,
 }: OpportunityDetailPanelProps) {
+  const [aiMode, setAiMode] = useState<'analyze' | 'explain' | null>(null);
   if (!detail && !loading && !error) return null;
 
   return (
@@ -157,6 +161,22 @@ export function OpportunityDetailPanel({
                     <strong>Recommended Service:</strong> {detail.recommended_service}
                   </p>
                 ) : null}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAiMode('explain')}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-medium text-emerald-200 hover:bg-emerald-500/25"
+                  >
+                    <Bot className="h-3.5 w-3.5" /> Explain Opportunity (AI)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAiMode('analyze')}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-medium text-sky-200 hover:bg-sky-500/25"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" /> Analyze Company (AI)
+                  </button>
+                </div>
               </div>
 
               {/* Category Caps Breakdown */}
@@ -339,6 +359,14 @@ export function OpportunityDetailPanel({
           ) : null}
         </div>
       </div>
+      {detail && aiMode ? (
+        <AiInsightModal
+          companyId={detail.company_id}
+          companyName={detail.legal_name}
+          mode={aiMode}
+          onClose={() => setAiMode(null)}
+        />
+      ) : null}
     </div>
   );
 }

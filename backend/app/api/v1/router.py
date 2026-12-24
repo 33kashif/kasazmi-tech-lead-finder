@@ -2,6 +2,7 @@
 
 from fastapi import APIRouter
 
+from app.api.v1.ai import router as ai_router
 from app.api.v1.audits import router as audits_router
 from app.api.v1.companies import router as companies_router
 from app.api.v1.contacts import router as contacts_router
@@ -20,3 +21,4 @@ api_router.include_router(audits_router)
 api_router.include_router(opportunities_router)
 api_router.include_router(contacts_router)
 api_router.include_router(crm_router)
+api_router.include_router(ai_router)

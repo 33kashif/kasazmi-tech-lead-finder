@@ -1,5 +1,6 @@
 import {
   Activity,
+  Bot,
   Briefcase,
   Building2,
   Contact2,
@@ -21,6 +22,7 @@ export type NavKey =
   | 'contacts'
   | 'crm'
   | 'drafts'
+  | 'ai'
   | 'settings';
 
 interface NavItem {
@@ -39,6 +41,7 @@ const NAV_ITEMS: NavItem[] = [
   { key: 'contacts', label: 'Contact Intel', phaseLabel: 'LIVE', icon: Contact2 },
   { key: 'crm', label: 'CRM Pipeline', phaseLabel: 'LIVE', icon: Database },
   { key: 'drafts', label: 'Email Drafts', phaseLabel: 'LIVE', icon: Mail },
+  { key: 'ai', label: 'AI Assistant', phaseLabel: 'OPT', icon: Bot },
   { key: 'settings', label: 'Settings & Rules', icon: Settings },
 ];
 

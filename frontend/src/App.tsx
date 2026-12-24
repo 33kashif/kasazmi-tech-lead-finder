@@ -4,6 +4,7 @@ import { BackendStatusCard } from './components/dashboard/BackendStatusCard';
 import { Sidebar, type NavKey } from './components/layout/Sidebar';
 import { StatusBadge } from './components/ui/StatusBadge';
 import { fetchHealth, fetchRoadmap } from './lib/api';
+import { AiAssistantPage } from './pages/AiAssistantPage';
 import { AuditsPage } from './pages/AuditsPage';
 import { ContactsPage } from './pages/ContactsPage';
 import { CrmPage } from './pages/CrmPage';
@@ -55,7 +56,7 @@ export default function App() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <StatusBadge tone="emerald">
-                {health ? `Phase ${health.phase} · Active` : 'Phase 8 · CRM & Outreach'}
+                {health ? `Phase ${health.phase} · Active` : 'Phase 9 · Local AI (Optional)'}
               </StatusBadge>
               <StatusBadge tone="sky">$0 Zero-Budget Mode</StatusBadge>
               <StatusBadge
@@ -65,7 +66,8 @@ export default function App() {
                   activeNav === 'hiring' ||
                   activeNav === 'contacts' ||
                   activeNav === 'crm' ||
-                  activeNav === 'drafts'
+                  activeNav === 'drafts' ||
+                  activeNav === 'ai'
                     ? 'emerald'
                     : 'amber'
                 }
@@ -80,7 +82,9 @@ export default function App() {
                         ? 'Public Business Contacts'
                         : activeNav === 'crm' || activeNav === 'drafts'
                           ? 'No Auto-Send'
-                          : 'REAL & MOCK Separated'}
+                          : activeNav === 'ai'
+                            ? 'Local Ollama Optional'
+                            : 'REAL & MOCK Separated'}
               </StatusBadge>
             </div>
             <h1 className="mt-2.5 text-2xl font-bold tracking-tight text-white sm:text-3xl">
@@ -98,7 +102,9 @@ export default function App() {
                           ? 'CRM & Pipeline Management'
                           : activeNav === 'drafts'
                             ? 'Smart Outreach Email Drafts'
-                            : 'AI Lead Finder & Opportunity Radar'}
+                            : activeNav === 'ai'
+                              ? 'Local AI Assistant (Ollama)'
+                              : 'AI Lead Finder & Opportunity Radar'}
             </h1>
             <p className="mt-1 text-sm text-slate-400">
               {activeNav === 'radar'
@@ -113,7 +119,9 @@ export default function App() {
                         ? 'Publicly published business contacts with source URL provenance, verification history, and zero email guessing.'
                         : activeNav === 'crm' || activeNav === 'drafts'
                           ? '10-stage Kanban CRM, live charts, follow-up tasks, communication timeline, and zero-cost template drafts (.txt/.eml).'
-                          : 'Separate React + TypeScript + Tailwind frontend communicating with Python FastAPI locally.'}
+                          : activeNav === 'ai'
+                            ? 'Optional loopback-only Ollama analysis, Radar explanations, outreach tones, and automatic deterministic fallback.'
+                            : 'Separate React + TypeScript + Tailwind frontend communicating with Python FastAPI locally.'}
             </p>
           </div>
         </header>
@@ -132,6 +140,8 @@ export default function App() {
           <CrmPage initialTab="dashboard" />
         ) : activeNav === 'drafts' ? (
           <CrmPage initialTab="table" />
+        ) : activeNav === 'ai' ? (
+          <AiAssistantPage />
         ) : activeNav === 'overview' ? (
           <div className="space-y-6">
             <BackendStatusCard
@@ -194,11 +204,10 @@ export default function App() {
                   {phases.map((phase) => (
                     <div
                       key={phase.number}
-                      className={`rounded-xl border p-3.5 ${
-                        phase.status === 'in_progress'
-                          ? 'border-emerald-500/40 bg-emerald-500/5'
-                          : 'border-slate-800 bg-slate-950/50'
-                      }`}
+                      className={`rounded-xl border p-3.5 ${phase.status === 'in_progress'
+                        ? 'border-emerald-500/40 bg-emerald-500/5'
+                        : 'border-slate-800 bg-slate-950/50'
+                        }`}
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="flex items-center gap-2 text-sm font-medium text-white">

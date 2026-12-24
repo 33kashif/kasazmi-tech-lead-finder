@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, field_validator
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -24,7 +24,7 @@ class Settings(BaseSettings):
         default="KASAZMI TECH Lead Finder & Opportunity Radar",
         description="Human-readable application title.",
     )
-    app_version: str = Field(default="0.8.0", description="Current semantic version.")
+    app_version: str = Field(default="0.9.0", description="Current semantic version.")
     app_env: Literal["development", "testing", "production"] = "development"
     app_host: str = "127.0.0.1"
     app_port: int = Field(default=8000, ge=1, le=65535)
@@ -34,9 +34,18 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./data/kasazmi.db"
     sql_echo: bool = False
 
+    # Phase 9: Optional local Ollama AI (loopback-only; works 100% when disabled/absent).
     ollama_enabled: bool = False
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "llama3.2:3b"
+    ollama_timeout: float = Field(
+        default=60.0,
+        ge=5.0,
+        le=300.0,
+        validation_alias=AliasChoices("OLLAMA_TIMEOUT", "OLLAMA_TIMEOUT_SECONDS"),
+    )
+    ollama_max_prompt_chars: int = Field(default=8000, ge=500, le=20000)
+    ollama_max_response_chars: int = Field(default=6000, ge=500, le=20000)
 
     # Phase 4: Free OpenStreetMap / Overpass API settings (strictly backend-only).
     overpass_api_url: str = "https://overpass-api.de/api/interpreter"
